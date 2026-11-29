@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POV / POV</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<style>
+  :root{--cyan:#00c8e0;--pink:#ff4fa0;--lime:#c5f23e;--paper:#f6f3ec;--ink:#111}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;background:#fff;color:var(--ink);overflow:hidden}
+  button,input{font:inherit;color:inherit}
+  button{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 18px;font-weight:700;cursor:pointer}
+  button:hover{background:var(--lime)}
+  input{border:3px solid var(--ink);border-radius:10px;padding:8px 12px;background:#fff}
+  header{height:64px;display:flex;align-items:center;gap:24px;padding:0 24px;border-bottom:3px solid var(--ink)}
+  .logo{font-weight:900;font-size:26px;letter-spacing:-.02em}
+  nav{display:flex;gap:8px}
+  nav button.on{background:var(--ink);color:#fff}
+  .status{margin-left:auto;display:flex;gap:16px;font-weight:700;font-size:14px}
+  .status span{padding:6px 12px;border:2px solid var(--ink);border-radius:999px}
+  main{height:calc(100% - 64px);position:relative}
+  .view{display:none;height:100%;overflow:auto}
+  .view.on{display:block}
+
+  /* board */
+  #view-board{padding:24px}
+  .adder{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-bottom:24px}
+  .drop{border:3px dashed var(--ink);border-radius:16px;padding:28px;text-align:center;font-weight:700;cursor:pointer;line-height:1.6}
+  .drop.over{background:var(--cyan)}
+  .drop small{font-weight:500;opacity:.6}
+  #linkForm{display:flex;gap:8px;align-items:center;border:3px solid var(--ink);border-radius:16px;padding:16px}
+  #linkForm input{flex:1}
+  #busy{grid-column:1/-1;font-weight:700;min-height:1em}
+  .boardHead{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+  .boardHead h2{font-size:28px;font-weight:900}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;padding-bottom:40px}
+  .card{position:relative;border:3px solid var(--ink);background:var(--paper);cursor:zoom-in;aspect-ratio:4/5;overflow:hidden}
+  .card img{width:100%;height:100%;object-fit:cover;display:block}
+  .card .tag{position:absolute;left:6px;bottom:6px;right:6px;background:var(--ink);color:#fff;font-size:12px;font-weight:700;padding:3px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card .del{position:absolute;top:6px;right:6px;padding:0 8px;border-width:2px;font-size:13px;display:none}
+  .card:hover .del{display:block}
+  .empty{opacity:.5;font-weight:700;padding:30px 0}
+
+  /* play */
+  #view-play{overflow:hidden;background:#fff}
+  #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hud{position:absolute;inset:0;pointer-events:none}
+  .panel{pointer-events:auto;position:absolute;left:20px;top:20px;width:400px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;font-weight:700}
+  .panel .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .panel input[type=text],.panel input:not([type]){width:120px}
+  .panel details{font-weight:500;font-size:14px}
+  .panel details summary{font-weight:700;cursor:pointer}
+  .panel details div{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .panel .full{display:flex;flex-direction:column;gap:10px}
+  .panel.min{width:auto}
+  .panel.min .full{display:none}
+  .meter{position:absolute;right:24px;top:20px;width:120px;text-align:center;font-weight:900}
+  .meter .num{font-size:40px;line-height:1}
+  .meter .bar{height:180px;border:3px solid var(--ink);border-radius:12px;margin:10px auto 0;width:40px;position:relative;overflow:hidden}
+  .meter .fill{position:absolute;left:0;right:0;bottom:0;background:var(--cyan)}
+  .meter .g{margin-top:8px;font-size:14px;height:20px}
+  .msg{position:absolute;left:0;right:0;bottom:40px;text-align:center;font-size:30px;font-weight:900}
+  .flash-open{animation:fo .5s}
+  .flash-fold{animation:ff .5s}
+  @keyframes fo{0%{background:var(--lime)}100%{background:#fff}}
+  @keyframes ff{0%{background:var(--pink)}100%{background:#fff}}
+  .catchable .msg{color:var(--pink)}
+  .arrival{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--pink);color:#fff;border:3px solid var(--ink);border-radius:20px;padding:28px 36px;text-align:center;font-size:28px;font-weight:900;display:flex;flex-direction:column;gap:16px;align-items:center}
+  .arrival button{color:var(--ink)}
+  .hidden{display:none!important}
+
+  /* inbox */
+  #view-inbox{padding:24px}
+  #view-inbox h2{font-size:28px;font-weight:900;margin-bottom:14px}
+  .balls{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:24px}
+  .ballCard{border:3px solid var(--ink);border-radius:16px;padding:12px 16px;cursor:pointer;font-weight:700;background:#fff}
+  .ballCard.on{background:var(--cyan)}
+  .ballCard small{display:block;font-weight:500;opacity:.7}
+
+  /* lightbox */
+  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}
+  .lbInner{max-width:90vw;max-height:90vh;display:flex;flex-direction:column;gap:10px;align-items:center}
+  .lbInner img{max-width:90vw;max-height:80vh;border:3px solid #fff;background:#fff}
+  #lbMeta{color:#fff;font-weight:700}
+  #lbMeta a{color:var(--lime)}
+  #toast{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none}
+  #toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">POV / POV</div>
+  <nav>
+    <button data-view="board" class="on">내 공</button>
+    <button data-view="play">플레이</button>
+    <button data-view="inbox">받은 공</button>
+  </nav>
+  <div class="status"><span id="netStatus">연결 안 됨</span><span id="angleStatus">힌지 --°</span></div>
+</header>
+
+<main>
+  <section id="view-board" class="view on">
+    <div class="adder">
+      <div id="drop" class="drop">스크린샷을 끌어다 놓거나 ⌘V로 붙여넣기<br><small>또는 클릭해서 파일 선택</small>
+        <input type="file" id="file" accept="image/*" multiple hidden>
+      </div>
+      <form id="linkForm"><input id="linkInput" type="url" placeholder="https:// 링크 붙여넣기" required><button>링크 담기</button></form>
+      <div id="busy"></div>
+    </div>
+    <div class="boardHead"><h2>내 공 속</h2><span id="count"></span></div>
+    <div id="grid" class="grid"></div>
+  </section>
+
+  <section id="view-play" class="view">
+    <canvas id="stage"></canvas>
+    <div class="hud" id="hud">
+      <div class="panel" id="setup">
+        <div class="row"><button id="togglePanel" type="button">설정 접기</button></div>
+        <div class="full">
+          <div class="row">이름 <input id="nameInput" maxlength="12"></div>
+          <div class="row"><input id="roomInput" placeholder="방 번호" maxlength="8"><button id="hostBtn">방 만들기</button><button id="joinBtn">참가하기</button></div>
+          <div class="row"><button id="hidBtn">힌지 센서 연결</button><span id="hidInfo" style="font-weight:500;font-size:14px"></span></div>
+          <details>
+            <summary>센서 없이 테스트 · 민감도</summary>
+            <div>
+              <span>키보드 ↑ 펴기(던지기) / ↓ 접기(받기)</span>
+              <label>가상 힌지 <input type="range" id="sim" min="0" max="180" value="110"></label>
+              <label>민감도 <input type="number" id="th" value="10" min="3" max="40" style="width:70px">° 이상 움직이면 동작</label>
+            </div>
+          </details>
+        </div>
+      </div>
+      <div class="meter">
+        <div class="num" id="angleNum">--</div>
+        <div class="bar"><div class="fill" id="angleFill" style="height:0"></div></div>
+        <div class="g" id="gestureLabel"></div>
+      </div>
+      <div class="msg" id="msg">방을 만들거나 참가하세요</div>
+    </div>
+    <div id="arrival" class="arrival hidden"><p>상대의 공이 도착했습니다</p><button id="openArrival">열어보기</button></div>
+  </section>
+
+  <section id="view-inbox" class="view">
+    <h2>받은 공</h2>
+    <div id="balls" class="balls"></div>
+    <div id="inboxGrid" class="grid"></div>
+  </section>
+</main>
+
+<div id="lightbox" class="lightbox hidden"><div class="lbInner"><img id="lbImg" alt=""><div id="lbMeta"></div></div></div>
+<div id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+const $ = s => document.querySelector(s);
+const INK = { cyan:'#00c8e0', pink:'#ff4fa0', lime:'#c5f23e', paper:'#f6f3ec', ink:'#111111' };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+function toast(t, ms = 2200) {
+  const el = $('#toast'); el.textContent = t; el.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), ms);
+}
+
+/* ================= 저장소 (IndexedDB) ================= */
+const db = await new Promise((res, rej) => {
+  const r = indexedDB.open('povpov', 1);
+  r.onupgradeneeded = () => {
+    r.result.createObjectStore('items', { keyPath: 'id' });
+    r.result.createObjectStore('inbox', { keyPath: 'id' });
+  };
+  r.onsuccess = () => res(r.result);
+  r.onerror = () => rej(r.error);
+});
+function tx(store, mode, fn) {
+  return new Promise((res, rej) => {
+    const t = db.transaction(store, mode);
+    const req = fn(t.objectStore(store));
+    t.oncomplete = () => res(req.result);
+    t.onerror = () => rej(t.error);
+  });
+}
+const idb = {
+  all: s => tx(s, 'readonly', st => st.getAll()),
+  put: (s, v) => tx(s, 'readwrite', st => st.put(v)),
+  del: (s, k) => tx(s, 'readwrite', st => st.delete(k)),
+};
+
+/* ================= 이미지 처리 ================= */
+function loadImg(src) {
+  return new Promise((res, rej) => {
+    const i = new Image(); i.crossOrigin = 'anonymous';
+    i.onload = () => res(i); i.onerror = rej; i.src = src;
+  });
+}
+async function blobToImg(blob) {
+  const url = URL.createObjectURL(blob);
+  try { return await loadImg(url); } finally { URL.revokeObjectURL(url); }
+}
+const dims = img => [img.naturalWidth || img.width, img.naturalHeight || img.height];
+
+// 원본: 용량 줄여서 보관 (최대 1800px)
+function toOriginal(img, max = 1800) {
+  let [w, h] = dims(img); const k = Math.min(1, max / Math.max(w, h));
+  w = Math.round(w * k); h = Math.round(h * k);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', 0.86);
+}
+
+// 리소 하프톤: 시안, 핑크, 라임 3도 분판 + 망점 각도 + 판 어긋남
+function risoify(img, W = 640) {
+  const [iw, ih] = dims(img);
+  const H = Math.max(1, Math.round(ih * W / iw));
+  const cell = Math.max(4, Math.round(W / 95));
+  const src = document.createElement('canvas'); src.width = W; src.height = H;
+  const sx = src.getContext('2d', { willReadFrequently: true });
+  sx.fillStyle = '#fff'; sx.fillRect(0, 0, W, H);
+  sx.filter = `blur(${cell / 3}px)`; sx.drawImage(img, 0, 0, W, H); sx.filter = 'none';
+  const px = sx.getImageData(0, 0, W, H).data;
+
+  const out = document.createElement('canvas'); out.width = W; out.height = H;
+  const o = out.getContext('2d'); o.fillStyle = INK.paper; o.fillRect(0, 0, W, H);
+  const plates = [
+    { color: INK.cyan, ch: 0, ang: 15 },
+    { color: INK.pink, ch: 1, ang: 75 },
+    { color: INK.lime, ch: 2, ang: 45 },
+  ];
+  const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2 + cell;
+  for (const P of plates) {
+    const lc = document.createElement('canvas'); lc.width = W; lc.height = H;
+    const l = lc.getContext('2d'); l.fillStyle = P.color; l.beginPath();
+    const a = P.ang * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    for (let v = -R; v <= R; v += cell) for (let u = -R; u <= R; u += cell) {
+      const x = cx + u * ca - v * sa, y = cy + u * sa + v * ca;
+      if (x < -cell || y < -cell || x > W + cell || y > H + cell) continue;
+      const xi = clamp(x | 0, 0, W - 1), yi = clamp(y | 0, 0, H - 1);
+      let d = 1 - px[(yi * W + xi) * 4 + P.ch] / 255;
+      d = clamp((d - 0.06) / 0.86);
+      if (d < 0.03) continue;
+      const r = cell * 0.62 * Math.sqrt(d);
+      l.moveTo(x + r, y); l.arc(x, y, r, 0, Math.PI * 2);
+    }
+    l.fill();
+    o.globalCompositeOperation = 'multiply';
+    o.drawImage(lc, Math.random() * 4 - 2, Math.random() * 4 - 2);
+  }
+  o.globalCompositeOperation = 'source-over';
+  return out.toDataURL('image/jpeg', 0.9);
+}
+
+// 캡처 실패한 링크용 글자 카드
+function textCard(title, host) {
+  const c = document.createElement('canvas'); c.width = 1000; c.height = 1250;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 1000, 1250);
+  x.fillStyle = INK.ink; x.font = '900 120px "Pretendard Variable", sans-serif';
+  x.fillText(host || 'LINK', 60, 220, 880);
+  x.font = '700 64px "Pretendard Variable", sans-serif';
+  const words = (title || '').split(/\s+/); let line = '', y = 400;
+  for (const w of words) {
+    if (x.measureText(line + w).width > 880) { x.fillText(line, 60, y); line = ''; y += 84; if (y > 1150) break; }
+    line += w + ' ';
+  }
+  if (y <= 1150) x.fillText(line, 60, y);
+  return c;
+}
+
+// 링크 → 캡처 (microlink 무료 API, 실패하면 글자 카드)
+async function captureLink(url) {
+  let title = url, host = '';
+  try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+  try {
+    const api = `https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true&viewport.width=1280&viewport.height=1600`;
+    const j = await (await fetch(api)).json();
+    if (j.status === 'success') {
+      title = j.data.title || title;
+      const shot = j.data.screenshot?.url || j.data.image?.url;
+      if (shot) {
+        const blob = await (await fetch(shot)).blob();
+        return { img: await blobToImg(blob), title, host };
+      }
+    }
+  } catch (e) { console.warn('링크 캡처 실패', e); }
+  return { img: textCard(title, host), title, host };
+}
+
+/* ================= 게시판 ================= */
+let items = (await idb.all('items')).sort((a, b) => b.created - a.created);
+
+async function addItem({ img, type = 'image', url = null, title = '' }) {
+  const item = { id: uid(), type, url, title, orig: toOriginal(img), riso: risoify(img), created: Date.now() };
+  await idb.put('items', item);
+  items.unshift(item);
+  renderBoard(); refreshMyBallTexture();
+}
+async function addBlobs(files) {
+  const imgs = [...files].filter(f => f.type.startsWith('image/'));
+  for (const [i, f] of imgs.entries()) {
+    $('#busy').textContent = `리소 가공 중 ${i + 1}/${imgs.length}`;
+    try { await addItem({ img: await blobToImg(f), title: f.name || '스크린샷' }); }
+    catch (e) { console.error(e); toast('이미지를 읽지 못했어요'); }
+  }
+  $('#busy').textContent = '';
+}
+async function addLink(url) {
+  $('#busy').textContent = '링크 캡처 중…';
+  const { img, title, host } = await captureLink(url);
+  $('#busy').textContent = '리소 가공 중…';
+  await addItem({ img, type: 'link', url, title: title || host });
+  $('#busy').textContent = '';
+}
+
+function cardEl(item, { deletable = false } = {}) {
+  const d = document.createElement('div'); d.className = 'card';
+  d.innerHTML = `<img src="${item.riso}" alt="">`;
+  if (item.type === 'link') {
+    const t = document.createElement('div'); t.className = 'tag';
+    t.textContent = '↗ ' + (item.title || item.url); d.append(t);
+  }
+  if (deletable) {
+    const b = document.createElement('button'); b.className = 'del'; b.textContent = '×';
+    b.onclick = async e => {
+      e.stopPropagation(); await idb.del('items', item.id);
+      items = items.filter(i => i.id !== item.id); renderBoard(); refreshMyBallTexture();
+    };
+    d.append(b);
+  }
+  d.onclick = () => openLightbox(item);
+  return d;
+}
+function renderBoard() {
+  const g = $('#grid'); g.innerHTML = '';
+  if (!items.length) g.innerHTML = '<p class="empty">아직 공이 비어 있어요. 스크린샷이나 링크를 담아보세요.</p>';
+  items.forEach(it => g.append(cardEl(it, { deletable: true })));
+  $('#count').textContent = `${items.length}개`;
+}
+
+function openLightbox(item) {
+  $('#lbImg').src = item.orig;
+  const m = $('#lbMeta'); m.innerHTML = '';
+  if (item.url) {
+    const a = document.createElement('a'); a.href = item.url; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = '링크 열기 ↗ ' + item.url; a.onclick = e => e.stopPropagation(); m.append(a);
+  } else m.textContent = item.title || '';
+  $('#lightbox').classList.remove('hidden');
+}
+$('#lightbox').onclick = () => $('#lightbox').classList.add('hidden');
+
+const drop = $('#drop');
+drop.onclick = () => $('#file').click();
+$('#file').onchange = e => { addBlobs(e.target.files); e.target.value = ''; };
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addBlobs(e.dataTransfer.files); };
+document.addEventListener('paste', e => {
+  if (!$('#view-board').classList.contains('on')) return;
+  const files = [...e.clipboardData.items].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
+  if (files.length) { e.preventDefault(); addBlobs(files); return; }
+  const text = e.clipboardData.getData('text').trim();
+  if (/^https?:\/\//.test(text) && document.activeElement !== $('#linkInput')) { e.preventDefault(); addLink(text); }
+});
+$('#linkForm').onsubmit = e => { e.preventDefault(); const u = $('#linkInput').value.trim(); $('#linkInput').value = ''; if (u) addLink(u); };
+
+/* ================= 화면 전환 ================= */
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showView(b.dataset.view));
+function showView(v) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'view-' + v));
+  if (v === 'play') resize();
+  if (v === 'inbox') renderInbox();
+}
+
+/* ================= Three.js 공 ================= */
+const canvas = $('#stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+camera.position.set(0, 0, 8);
+scene.add(new THREE.AmbientLight(0xffffff, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(3, 5, 6); scene.add(sun);
+
+// 패치워크 텍스처: 몽족 공처럼 조각을 이어 붙이고 바늘땀으로 꿰맴
+function patchTexture(imgUrls = []) {
+  return new Promise(async res => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+    const x = c.getContext('2d');
+    const cols = 8, rows = 4, pw = c.width / cols, ph = c.height / rows;
+    const palette = [INK.cyan, INK.pink, INK.lime, INK.paper];
+    const imgs = [];
+    for (const u of imgUrls.slice(0, cols * rows)) { try { imgs.push(await loadImg(u)); } catch {} }
+    let k = 0;
+    for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+      x.fillStyle = palette[(r + q * 3) % palette.length]; x.fillRect(q * pw, r * ph, pw, ph);
+      if (imgs.length) {
+        const im = imgs[k++ % imgs.length]; const [iw, ih] = dims(im);
+        const s = Math.max(pw / iw, ph / ih); const sw = pw / s, sh = ph / s;
+        x.globalCompositeOperation = 'multiply';
+        x.drawImage(im, (iw - sw) / 2, (ih - sh) / 2, sw, sh, q * pw, r * ph, pw, ph);
+        x.globalCompositeOperation = 'source-over';
+      }
+    }
+    x.strokeStyle = INK.ink; x.lineWidth = 5; x.setLineDash([14, 10]);
+    for (let q = 0; q <= cols; q++) { x.beginPath(); x.moveTo(q * pw, 0); x.lineTo(q * pw, c.height); x.stroke(); }
+    for (let r = 0; r <= rows; r++) { x.beginPath(); x.moveTo(0, r * ph); x.lineTo(c.width, r * ph); x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    res(t);
+  });
+}
+
+const ballGeo = new THREE.SphereGeometry(1, 64, 48);
+const playBall = new THREE.Mesh(ballGeo, new THREE.MeshStandardMaterial({ roughness: 0.85 }));
+const giftBall = new THREE.Mesh(ballGeo, new THREE.MeshStandardMaterial({ roughness: 0.85 }));
+playBall.visible = giftBall.visible = false;
+scene.add(playBall, giftBall);
+patchTexture().then(t => { playBall.material.map = t; playBall.material.needsUpdate = true; });
+let myBallTex = null;
+async function refreshMyBallTexture() { myBallTex = await patchTexture(items.map(i => i.riso)); }
+refreshMyBallTexture();
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+
+/* ================= 게임 상태 ================= */
+const FLIGHT = 2600;        // 공이 날아오는 시간
+const CATCH_FROM = 0.45;    // 이 지점부터 접으면 받기 성공
+const S = { mode: 'off', t0: 0, dur: 1 };
+const gift = { on: false, t0: 0 };
+function setMode(m, dur = 1) { S.mode = m; S.t0 = performance.now(); S.dur = dur; updateMsg(); }
+const ease = t => 1 - Math.pow(1 - t, 3);
+
+function updateMsg() {
+  const msg = {
+    off: '방을 만들거나 참가하세요',
+    wait: '상대를 기다리는 중',
+    hold: '공을 들고 있어요 · 화면을 펴서 던지기',
+    throwing: '던졌다!',
+    empty: '상대 차례 · 공을 기다리는 중',
+    incoming: '공이 날아와요…',
+    catch: '받았다!',
+    dropping: '놓쳤어요 · 내 공을 상대에게 보내는 중',
+  }[S.mode] || '';
+  $('#msg').textContent = msg;
+}
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  const p = clamp((now - S.t0) / S.dur);
+  const b = playBall;
+  b.visible = !['off', 'wait', 'empty'].includes(S.mode);
+  $('#hud').classList.remove('catchable');
+
+  if (S.mode === 'hold') {
+    b.position.set(0, -0.6 + Math.sin(now / 400) * 0.08, 0); b.scale.setScalar(1);
+    b.rotation.y += 0.005;
+  } else if (S.mode === 'throwing') {
+    const e = ease(p);
+    b.position.set(0, -0.6 + 3.4 * e + Math.sin(Math.PI * p) * 1.2, -32 * e);
+    b.rotation.x -= 0.25;
+    if (p >= 1) setMode('empty');
+  } else if (S.mode === 'incoming') {
+    const z = -32 + 34 * p;
+    b.position.set(Math.sin(p * 5) * 0.3, 2.8 * (1 - p) + Math.sin(Math.PI * p) * 1.4 - 0.6 * p, z);
+    b.rotation.x += 0.2;
+    if (p >= CATCH_FROM) { $('#hud').classList.add('catchable'); $('#msg').textContent = '지금 접어서 받기!'; }
+    if (p >= 1) miss();
+  } else if (S.mode === 'catch') {
+    b.position.set(0, -0.6, 0); b.scale.setScalar(1 + Math.sin(Math.PI * p) * 0.25);
+    if (p >= 1) setMode('hold');
+  } else if (S.mode === 'dropping') {
+    b.position.set(0, 1.4 - 8 * p * p, 2 - p); b.rotation.z += 0.1;
+    if (p >= 1) setMode('hold');
+  }
+
+  giftBall.visible = gift.on;
+  if (gift.on) {
+    const g = clamp((now - gift.t0) / 1400);
+    giftBall.position.set(0, 0.2 + Math.sin(now / 500) * 0.1, -30 + 30 * ease(g));
+    giftBall.scale.setScalar(1.6);
+    giftBall.rotation.y += 0.01;
+  }
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(tick);
+
+/* ================= 힌지 각도 + 제스처 ================= */
+const WIN = 450, COOLDOWN = 650;
+const hist = []; let angle = null, lastGesture = 0;
+
+function onAngle(a) {
+  if (!(a >= 0 && a <= 360)) return;
+  angle = a;
+  $('#angleNum').textContent = Math.round(a) + '°';
+  $('#angleStatus').textContent = `힌지 ${Math.round(a)}°`;
+  $('#angleFill').style.height = clamp(a / 180) * 100 + '%';
+  const now = performance.now();
+  hist.push([now, a]);
+  while (hist.length && now - hist[0][0] > WIN) hist.shift();
+  if (now - lastGesture < COOLDOWN) return;
+  let mn = Infinity, mx = -Infinity;
+  for (const [, v] of hist) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
+  const th = +$('#th').value || 10;
+  if (a - mn >= th) gesture('open');
+  else if (mx - a >= th) gesture('fold');
+}
+
+function gesture(g) {
+  lastGesture = performance.now(); hist.length = 0;
+  if (angle != null) hist.push([lastGesture, angle]);
+  $('#gestureLabel').textContent = g === 'open' ? '펴기 ↑' : '접기 ↓';
+  const hud = $('#view-play'); hud.classList.remove('flash-open', 'flash-fold'); void hud.offsetWidth;
+  hud.classList.add(g === 'open' ? 'flash-open' : 'flash-fold');
+  if (g === 'open') tryThrow(); else tryCatch();
+}
+
+// WebHID로 맥북 힌지 센서 읽기 (Apple 0x05AC / 0x8104, Usage page 0x20, usage 0x8A)
+const HID_FILTER = { vendorId: 0x05ac, productId: 0x8104, usagePage: 0x0020, usage: 0x008a };
+async function openHid(dev) {
+  if (!dev.opened) await dev.open();
+  let got = false;
+  dev.addEventListener('inputreport', e => {
+    got = true;
+    onAngle(e.data.byteLength >= 2 ? e.data.getUint16(0, true) : e.data.getUint8(0));
+  });
+  $('#hidInfo').textContent = '연결됨: ' + dev.productName;
+  await sleep(800);
+  if (!got) pollFeature(dev);
+}
+async function pollFeature(dev) {
+  while (dev.opened) {
+    try {
+      const dv = await dev.receiveFeatureReport(1);
+      const off = dv.byteLength >= 3 && dv.getUint8(0) === 1 ? 1 : 0;
+      onAngle(dv.getUint16(off, true));
+    } catch (e) { console.warn(e); await sleep(500); }
+    await sleep(40);
+  }
+}
+$('#hidBtn').onclick = async () => {
+  if (!('hid' in navigator)) return toast('WebHID가 안 돼요. 크롬에서 https나 localhost로 열어주세요.');
+  try {
+    let [dev] = (await navigator.hid.getDevices()).filter(d => d.productId === HID_FILTER.productId);
+    if (!dev) [dev] = await navigator.hid.requestDevice({ filters: [HID_FILTER] });
+    if (!dev) return toast('목록에서 Lid Angle Sensor를 골라주세요');
+    await openHid(dev);
+  } catch (e) { console.error(e); toast('센서 연결 실패: ' + e.message, 4000); }
+};
+// 한 번 허용했으면 새로고침해도 자동 연결
+if ('hid' in navigator) {
+  navigator.hid.getDevices().then(ds => {
+    const d = ds.find(d => d.productId === HID_FILTER.productId); if (d) openHid(d).catch(console.warn);
+  });
+}
+
+// 센서 없이 테스트
+$('#sim').oninput = e => onAngle(+e.target.value);
+addEventListener('keydown', e => {
+  if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowUp') { e.preventDefault(); gesture('open'); }
+  if (e.key === 'ArrowDown') { e.preventDefault(); gesture('fold'); }
+  if (e.key === 'Escape') $('#lightbox').classList.add('hidden');
+});
+
+/* ================= 두 맥북 연결 (PeerJS, 서버 없음) ================= */
+let peer = null, conn = null, partner = null;
+const myName = () => $('#nameInput').value.trim() || '나';
+$('#nameInput').value = localStorage.getItem('povpov-name') || '';
+$('#nameInput').onchange = () => localStorage.setItem('povpov-name', myName());
+const net = t => $('#netStatus').textContent = t;
+const send = m => conn && conn.open && conn.send(m);
+
+function roomId() {
+  const r = $('#roomInput').value.trim().replace(/[^0-9a-zA-Z]/g, '');
+  if (!r) { toast('방 번호를 적어주세요'); return null; }
+  return 'povpov-room-' + r.toLowerCase();
+}
+function reset() { if (peer) peer.destroy(); peer = null; conn = null; }
+
+$('#hostBtn').onclick = () => {
+  const id = roomId(); if (!id) return; reset();
+  peer = new Peer(id);
+  peer.on('open', () => { net('방 열림 · 기다리는 중'); setMode('wait'); });
+  peer.on('connection', c => { if (conn) return c.close(); bind(c, true); });
+  peer.on('error', e => toast(e.type === 'unavailable-id' ? '이미 쓰는 방 번호예요' : '연결 오류: ' + e.type, 3500));
+};
+$('#joinBtn').onclick = () => {
+  const id = roomId(); if (!id) return; reset();
+  peer = new Peer();
+  peer.on('open', () => { net('참가 중…'); bind(peer.connect(id, { reliable: true }), false); });
+  peer.on('error', e => toast(e.type === 'peer-unavailable' ? '그 방이 없어요' : '연결 오류: ' + e.type, 3500));
+};
+
+function bind(c, isHost) {
+  conn = c;
+  c.on('open', () => {
+    net(partner ? `${partner}와 연결됨` : '연결됨'); send({ type: 'hello', name: myName() });
+    setMode(isHost ? 'hold' : 'empty');
+    $('#setup').classList.add('min'); $('#togglePanel').textContent = '설정 열기';
+  });
+  c.on('data', onData);
+  c.on('close', () => { net('연결 끊김'); conn = null; setMode('off'); });
+  c.on('error', e => console.warn(e));
+}
+
+function onData(m) {
+  if (m.type === 'hello') { partner = m.name || '상대'; net(`${partner}와 연결됨`); }
+  if (m.type === 'throw') { gift.on = false; $('#arrival').classList.add('hidden'); setMode('incoming', m.flight || FLIGHT); }
+  if (m.type === 'caught') toast(`${partner || '상대'}가 받았어요`);
+  if (m.type === 'miss') { $('#msg').textContent = `${partner || '상대'}가 놓쳤어요 · 공이 오는 중`; }
+  if (m.type === 'ball') receiveBall(m);
+}
+
+function tryThrow() {
+  if (S.mode !== 'hold') return;
+  if (!conn || !conn.open) return toast('먼저 상대와 연결하세요');
+  setMode('throwing', 700);
+  send({ type: 'throw', flight: FLIGHT });
+}
+function tryCatch() {
+  if (S.mode !== 'incoming') return;
+  const p = (performance.now() - S.t0) / S.dur;
+  if (p < CATCH_FROM) { toast('너무 일러요!', 900); return; }
+  setMode('catch', 350); send({ type: 'caught' });
+}
+function miss() {
+  setMode('dropping', 900);
+  send({ type: 'miss' });
+  // 놓친 사람은 자기 공(관심사)을 보낸다
+  send({
+    type: 'ball', from: myName(), at: Date.now(),
+    items: items.map(({ type, url, title, orig, riso }) => ({ type, url, title, orig, riso })),
+  });
+}
+
+async function receiveBall(m) {
+  const rec = { id: uid(), from: m.from || partner || '상대', at: m.at || Date.now(), items: m.items || [] };
+  await idb.put('inbox', rec);
+  lastArrival = rec.id;
+  setMode('empty');
+  giftBall.material.map = await patchTexture(rec.items.map(i => i.riso));
+  giftBall.material.needsUpdate = true;
+  gift.on = true; gift.t0 = performance.now();
+  $('#arrival').classList.remove('hidden');
+  $('#msg').textContent = '';
+}
+let lastArrival = null;
+$('#openArrival').onclick = () => {
+  $('#arrival').classList.add('hidden'); gift.on = false;
+  selectedBall = lastArrival; showView('inbox');
+};
+$('#togglePanel').onclick = () => {
+  const p = $('#setup'); p.classList.toggle('min');
+  $('#togglePanel').textContent = p.classList.contains('min') ? '설정 열기' : '설정 접기';
+};
+
+/* ================= 받은 공 ================= */
+let selectedBall = null;
+async function renderInbox() {
+  const all = (await idb.all('inbox')).sort((a, b) => b.at - a.at);
+  const balls = $('#balls'); balls.innerHTML = '';
+  if (!all.length) { balls.innerHTML = '<p class="empty">아직 받은 공이 없어요.</p>'; $('#inboxGrid').innerHTML = ''; return; }
+  if (!all.some(b => b.id === selectedBall)) selectedBall = all[0].id;
+  for (const b of all) {
+    const el = document.createElement('div'); el.className = 'ballCard' + (b.id === selectedBall ? ' on' : '');
+    const d = new Date(b.at);
+    el.innerHTML = `${b.from}의 공<small>${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')} · ${b.items.length}개</small>`;
+    el.onclick = () => { selectedBall = b.id; renderInbox(); };
+    balls.append(el);
+  }
+  const cur = all.find(b => b.id === selectedBall);
+  const g = $('#inboxGrid'); g.innerHTML = '';
+  if (!cur.items.length) g.innerHTML = '<p class="empty">빈 공이 도착했어요.</p>';
+  cur.items.forEach(it => g.append(cardEl(it)));
+}
+
+renderBoard();
+</script>
+</body>
+</html>
