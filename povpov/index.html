@@ -302,6 +302,12 @@ async function microlink(url, extra = '') {
 async function captureLink(url) {
   let title = url, host = '';
   try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
+  // 유튜브는 썸네일 주소가 정해져 있어서 바로 가져옴
+  const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+  if (yt) {
+    const img = await fetchImage(`https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg`);
+    if (img) return { img, title: 'YouTube', host };
+  }
   try {
     const meta = await microlink(url);
     if (meta) {
