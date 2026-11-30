@@ -15,38 +15,42 @@
   button{background:#fff;border:3px solid var(--ink);border-radius:10px;padding:8px 18px;font-weight:700;cursor:pointer}
   button:hover{background:var(--lime)}
   input{border:3px solid var(--ink);border-radius:6px;padding:8px 12px;background:#fff}
-  header{height:88px;display:flex;align-items:center;gap:32px;padding:0 28px;border-bottom:3px solid var(--ink)}
-  .logo{font-weight:900;font-size:30px;letter-spacing:-.02em}
-  nav{display:flex;gap:8px}
-  nav button.on{background:var(--ink);color:#fff}
-  nav{gap:10px}
-  nav button{font-size:20px;padding:12px 28px}
-  .status{margin-left:auto;display:flex;gap:12px;align-items:center;font-weight:700}
-  #netStatus{font-size:16px;padding:12px 18px;border:3px solid var(--ink);border-radius:10px}
-  /* 힌지 계기판: 메인 인터랙션을 숫자와 막대로 */
-  .hinge{display:flex;align-items:center;gap:14px;border:3px solid var(--ink);border-radius:10px;padding:6px 18px;transition:background .25s}
-  .hinge .k{font-size:13px;font-weight:900;letter-spacing:.08em}
-  .hinge .v{font-size:36px;font-weight:900;line-height:1;min-width:92px;text-align:right;font-variant-numeric:tabular-nums}
-  .hinge .track{width:150px;height:14px;border:3px solid var(--ink);border-radius:7px;overflow:hidden;position:relative}
-  .hinge .track i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--ink)}
-  .hinge .g{font-size:15px;font-weight:900;width:64px}
-  .hinge.open{background:var(--lime)}
-  .hinge.fold{background:var(--pink)}
-  main{height:calc(100% - 88px);position:relative}
+  /* 네 모서리 배치: 좌상 제목, 우상 보조 정보, 좌하 챕터, 우하 힌지 */
+  .brand{position:fixed;left:34px;top:26px;z-index:20;font-weight:900;font-size:34px;letter-spacing:-.02em;pointer-events:none}
+  .corner-tr{position:fixed;right:28px;top:22px;z-index:20;display:flex;align-items:center;gap:10px}
+  #netStatus{font-size:14px;font-weight:800;padding:9px 14px;border:3px solid var(--ink);border-radius:10px;background:#fff}
+  .chapters{position:fixed;left:34px;bottom:26px;z-index:20;display:flex;flex-direction:column;align-items:flex-start}
+  .chapters button{border:0;background:none;padding:0;border-radius:0;font-size:54px;font-weight:900;letter-spacing:-.03em;line-height:1.12;color:rgba(17,17,17,.26);display:flex;align-items:baseline;gap:16px;transition:color .2s}
+  .chapters button i{font-style:normal;font-size:20px;font-weight:800;width:30px;letter-spacing:0}
+  .chapters button sup{font-size:20px;font-weight:800;margin-left:-6px}
+  .chapters button:hover{background:none;color:rgba(17,17,17,.6)}
+  .chapters button.on{color:var(--ink)}
+  .hinge{position:fixed;right:24px;bottom:20px;z-index:20;display:flex;align-items:flex-end;gap:20px;padding:14px 18px;border-radius:14px;transition:background .25s,box-shadow .25s}
+  .hinge-text{display:flex;flex-direction:column;align-items:flex-end}
+  .hinge .k{font-size:14px;font-weight:900;letter-spacing:.12em}
+  .hinge .v{font-size:120px;font-weight:900;line-height:.86;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+  .hinge .g{font-size:16px;font-weight:900;height:22px;margin-top:8px}
+  .dial{width:250px;height:140px;overflow:visible;display:block}
+  .dial .sector{fill:var(--lime);transition:fill .25s}
+  .hinge .v.idle{opacity:.25;letter-spacing:0}
+  .hinge.open{background:var(--lime);box-shadow:inset 0 0 0 3px var(--ink)}
+  .hinge.fold{background:var(--pink);box-shadow:inset 0 0 0 3px var(--ink)}
+  .hinge.open .sector{fill:#fff}
+  .hinge.fold .sector{fill:#fff}
+  main{height:100%;position:relative}
   .view{display:none;height:100%;overflow:auto}
   .view.on{display:block}
 
   /* board */
-  #view-board,#view-inbox{padding:24px}
+  #view-board,#view-inbox{padding:96px 40px 220px}
   #view-board.on,#view-inbox.on{display:flex;flex-direction:column}
   #view-board{position:relative}
-  .addbar{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:8px 8px 8px 16px;font-weight:700;white-space:nowrap}
-  .addbar #busy{font-size:14px;opacity:.6;min-width:200px}
+  .addbar{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:5px 5px 5px 14px;font-weight:700;white-space:nowrap}
+  body:not([data-view=board]) .addbar{display:none}
+  .addbar #busy{font-size:13px;opacity:.6}
   #linkForm{display:flex;gap:8px;align-items:center}
   #linkForm input{width:280px;padding:6px 10px}
   .addbar button{padding:6px 14px}
-  .boardHead{position:absolute;left:0;top:0;z-index:1;display:flex;align-items:baseline;gap:12px;pointer-events:none}
-  .boardHead h2{font-size:28px;font-weight:900}
   .ballWrap{flex:1;position:relative;min-height:440px;overflow:hidden;isolation:isolate;border-radius:10px;transition:background .2s}
   .ballWrap.over{background:rgba(0,200,224,.14);outline:4px dashed var(--ink);outline-offset:-4px}
   .ballWrap.over::after{content:'놓으면 공 속에 담겨요';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;z-index:999999;pointer-events:none}
@@ -73,7 +77,7 @@
   #view-play{overflow:hidden;background:#fff;transition:background .5s ease}
   #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
   .hud{position:absolute;inset:0;pointer-events:none}
-  .panel{pointer-events:auto;position:absolute;left:20px;top:20px;width:400px;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;font-weight:700}
+  .panel{pointer-events:auto;position:absolute;right:28px;top:86px;width:400px;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;font-weight:700}
   .panel .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .panel input[type=text],.panel input:not([type]){width:120px}
   .panel details{font-weight:500;font-size:14px}
@@ -82,31 +86,30 @@
   .panel .full{display:flex;flex-direction:column;gap:10px}
   .panel.min{width:auto}
   .panel.min .full{display:none}
-  .msg{position:absolute;left:0;right:0;bottom:40px;text-align:center;font-size:30px;font-weight:900}
+  .msg{position:absolute;left:0;right:0;bottom:250px;text-align:center;font-size:30px;font-weight:900}
   .catchable .msg{font-size:44px}
   .arrival{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:28px 36px;text-align:center;font-size:28px;font-weight:900;display:flex;flex-direction:column;gap:16px;align-items:center}
   .arrival button{color:var(--ink)}
   .hidden{display:none!important}
 
   /* inbox */
-  #view-inbox h2{font-size:28px;font-weight:900;margin-bottom:14px}
   .balls{flex:none;display:flex;gap:14px;flex-wrap:wrap;margin-bottom:24px}
   .ballCard{border:3px solid var(--ink);border-radius:10px;padding:12px 16px;cursor:pointer;font-weight:700;background:#fff}
   .ballCard.on{background:var(--cyan)}
   .ballCard small{display:block;font-weight:500;opacity:.7}
 
   /* lightbox */
-  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:20;cursor:zoom-out}
+  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:60;cursor:zoom-out}
   .lbInner{max-width:90vw;max-height:90vh;display:flex;flex-direction:column;gap:10px;align-items:center}
   .lbInner img{max-width:90vw;max-height:80vh;border:3px solid #fff;background:#fff}
   #lbMeta{color:#fff;font-weight:700}
   #lbMeta a{color:var(--lime)}
   #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
-  #toast{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-weight:700;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none}
+  #toast{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-weight:700;opacity:0;transition:opacity .2s;z-index:70;pointer-events:none}
   #toast.on{opacity:1}
 </style>
 </head>
-<body>
+<body data-view="board">
 <div id="intro" aria-hidden="true">
   <svg viewBox="0 0 1000 240"><defs><clipPath id="waveClip"><path id="wavePath" d="M0 260 L1000 260 Z"/></clipPath></defs>
     <text class="ghost" x="500" y="190" text-anchor="middle">POV / POV</text>
@@ -135,27 +138,39 @@
   ready.then(() => requestAnimationFrame(frame));
 })();
 </script>
-<header>
-  <div class="logo">POV / POV</div>
-  <nav>
-    <button data-view="board" class="on">내 공</button>
-    <button data-view="play">플레이</button>
-    <button data-view="inbox">받은 공</button>
-  </nav>
-  <div class="status"><span id="netStatus">연결 안 됨</span>
-    <div class="hinge" id="hingeBox"><span class="k">HINGE</span><span class="v" id="angleStatus">--°</span><span class="track"><i id="angleBar"></i></span><span class="g" id="gestureLabel"></span></div>
+<div class="brand">POV / POV</div>
+<div class="corner-tr">
+  <div class="addbar">
+    <span id="busy">스크린샷을 끌어다 놓거나 ⌘V</span>
+    <form id="linkForm"><input id="linkInput" type="url" placeholder="https:// 링크 붙여넣기" required><button>담기</button></form>
+    <button id="pickBtn" type="button">파일</button>
+    <input type="file" id="file" accept="image/*" multiple hidden>
   </div>
-</header>
+  <span id="netStatus">연결 안 됨</span>
+</div>
+<nav class="chapters">
+  <button data-view="board" class="on"><i>01</i>내 공<sup id="count"></sup></button>
+  <button data-view="play"><i>02</i>플레이</button>
+  <button data-view="inbox"><i>03</i>받은 공</button>
+</nav>
+<div class="hinge" id="hingeBox">
+  <div class="hinge-text"><span class="k">HINGE</span><span class="v idle" id="angleStatus">--°</span><span class="g" id="gestureLabel"></span></div>
+  <svg class="dial" viewBox="-125 -125 250 140" aria-hidden="true">
+    <path class="sector" id="dialSector" d="M0 0 L110 0 A110 110 0 0 0 -37.6 -103.4 Z"/>
+    <path d="M-110 0 A110 110 0 0 1 110 0" fill="none" stroke="#111" stroke-width="3"/>
+    <g stroke="#111" stroke-width="3" stroke-linecap="round">
+      <line x1="-100" y1="0" x2="-118" y2="0"/><line x1="-86.6" y1="-50" x2="-102.2" y2="-59"/><line x1="-50" y1="-86.6" x2="-59" y2="-102.2"/>
+      <line x1="0" y1="-100" x2="0" y2="-118"/><line x1="50" y1="-86.6" x2="59" y2="-102.2"/><line x1="86.6" y1="-50" x2="102.2" y2="-59"/><line x1="100" y1="0" x2="118" y2="0"/>
+    </g>
+    <path d="M0 0 L112 0" stroke="#111" stroke-width="11" stroke-linecap="round"/>
+    <path id="dialLid" d="M0 0 L-37.6 -103.4" stroke="#111" stroke-width="11" stroke-linecap="round"/>
+    <circle r="10" fill="#111"/>
+  </svg>
+</div>
 
 <main>
   <section id="view-board" class="view on">
-    <div class="ballWrap" id="myBall" data-bottom="84"><div class="boardHead"><h2>내 공 속</h2><span id="count"></span></div></div>
-    <div class="addbar">
-      <span id="busy">스크린샷을 끌어다 놓거나 ⌘V</span>
-      <form id="linkForm"><input id="linkInput" type="url" placeholder="https:// 링크 붙여넣기" required><button>링크 담기</button></form>
-      <button id="pickBtn" type="button">파일 선택</button>
-      <input type="file" id="file" accept="image/*" multiple hidden>
-    </div>
+    <div class="ballWrap" id="myBall"></div>
   </section>
 
   <section id="view-play" class="view">
@@ -183,7 +198,6 @@
   </section>
 
   <section id="view-inbox" class="view">
-    <h2>받은 공</h2>
     <div id="balls" class="balls"></div>
     <div class="ballWrap" id="inboxBall"></div>
   </section>
@@ -488,7 +502,7 @@ addEventListener('resize', () => document.querySelectorAll('.ballWrap').forEach(
 
 function renderBoard() {
   renderBallInto($('#myBall'), items, { editable: true, emptyText: '아직 공이 비어 있어요. 스크린샷이나 링크를 담아보세요.' });
-  $('#count').textContent = `${items.length}개`;
+  $('#count').textContent = items.length || '';
 }
 
 function openLightbox(item) {
@@ -531,6 +545,7 @@ $('#linkForm').onsubmit = e => { e.preventDefault(); const u = $('#linkInput').v
 /* ================= 화면 전환 ================= */
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => showView(b.dataset.view));
 function showView(v) {
+  document.body.dataset.view = v;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'view-' + v));
   if (v === 'play') resize();
@@ -605,7 +620,7 @@ function tick(now) {
   } else if (S.mode === 'incoming') {
     // 위에서 내려와 가운데에 멈춤, 가운데쯤부터 받을 수 있음
     const k = easeInOut(clamp(p / 0.55));
-    drawArrow(W / 2, -off + (H * 0.44 + off) * k + (k >= 1 ? Math.sin(now / 160) * 6 : 0), 1);
+    drawArrow(W / 2, -off + (H * 0.33 + off) * k + (k >= 1 ? Math.sin(now / 160) * 6 : 0), 1);
     if (p >= CATCH_FROM) { $('#hud').classList.add('catchable'); $('#msg').textContent = '지금 접어서 받기!'; }
     if (p >= 1) miss();
   } else if (S.mode === 'catch') {
@@ -625,8 +640,11 @@ const hist = []; let angle = null, lastGesture = 0;
 function onAngle(a) {
   if (!(a >= 0 && a <= 360)) return;
   angle = a;
-  $('#angleStatus').textContent = `${Math.round(a)}°`;
-  $('#angleBar').style.width = clamp(a / 180) * 100 + '%';
+  $('#angleStatus').textContent = `${Math.round(a)}°`; $('#angleStatus').classList.remove('idle');
+  // 다이얼: 맥북 옆모습. 바닥은 오른쪽, 덮개가 실제 각도로 기울어짐
+  const R = 110, rad = clamp(a, 0, 180) * Math.PI / 180, lx = (R * Math.cos(rad)).toFixed(1), ly = (-R * Math.sin(rad)).toFixed(1);
+  $('#dialLid').setAttribute('d', `M0 0 L${lx} ${ly}`);
+  $('#dialSector').setAttribute('d', `M0 0 L${R} 0 A${R} ${R} 0 0 0 ${lx} ${ly} Z`);
   const now = performance.now();
   hist.push([now, a]);
   while (hist.length && now - hist[0][0] > WIN) hist.shift();
