@@ -60,6 +60,70 @@ window.PORTFOLIO_CONTENT = {
         {
           "src": "povpov-archive/demo.mp4",
           "type": "vid"
+        },
+        {
+          "src": "povpov-archive/board-01.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-02.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-03.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-04.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-05.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-06.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-07.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-08.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-09.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-10.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-11.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-12.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-13.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-14.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-15.png",
+          "type": "long"
+        },
+        {
+          "src": "povpov-archive/board-16.png",
+          "type": "long"
         }
       ]
     }
