@@ -15,13 +15,24 @@
   button{background:#fff;border:3px solid var(--ink);border-radius:10px;padding:8px 18px;font-weight:700;cursor:pointer}
   button:hover{background:var(--lime)}
   input{border:3px solid var(--ink);border-radius:6px;padding:8px 12px;background:#fff}
-  header{height:64px;display:flex;align-items:center;gap:24px;padding:0 24px;border-bottom:3px solid var(--ink)}
-  .logo{font-weight:900;font-size:26px;letter-spacing:-.02em}
+  header{height:88px;display:flex;align-items:center;gap:32px;padding:0 28px;border-bottom:3px solid var(--ink)}
+  .logo{font-weight:900;font-size:30px;letter-spacing:-.02em}
   nav{display:flex;gap:8px}
   nav button.on{background:var(--ink);color:#fff}
-  .status{margin-left:auto;display:flex;gap:16px;font-weight:700;font-size:14px}
-  .status span{padding:6px 12px;border:2px solid var(--ink);border-radius:8px}
-  main{height:calc(100% - 64px);position:relative}
+  nav{gap:10px}
+  nav button{font-size:20px;padding:12px 28px}
+  .status{margin-left:auto;display:flex;gap:12px;align-items:center;font-weight:700}
+  #netStatus{font-size:16px;padding:12px 18px;border:3px solid var(--ink);border-radius:10px}
+  /* 힌지 계기판: 메인 인터랙션을 숫자와 막대로 */
+  .hinge{display:flex;align-items:center;gap:14px;border:3px solid var(--ink);border-radius:10px;padding:6px 18px;transition:background .25s}
+  .hinge .k{font-size:13px;font-weight:900;letter-spacing:.08em}
+  .hinge .v{font-size:36px;font-weight:900;line-height:1;min-width:92px;text-align:right;font-variant-numeric:tabular-nums}
+  .hinge .track{width:150px;height:14px;border:3px solid var(--ink);border-radius:7px;overflow:hidden;position:relative}
+  .hinge .track i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--ink)}
+  .hinge .g{font-size:15px;font-weight:900;width:64px}
+  .hinge.open{background:var(--lime)}
+  .hinge.fold{background:var(--pink)}
+  main{height:calc(100% - 88px);position:relative}
   .view{display:none;height:100%;overflow:auto}
   .view.on{display:block}
 
@@ -71,11 +82,6 @@
   .panel .full{display:flex;flex-direction:column;gap:10px}
   .panel.min{width:auto}
   .panel.min .full{display:none}
-  .meter{position:absolute;right:24px;top:20px;width:120px;text-align:center;font-weight:900}
-  .meter .num{font-size:40px;line-height:1}
-  .meter .bar{height:180px;border:3px solid var(--ink);border-radius:8px;margin:10px auto 0;width:40px;position:relative;overflow:hidden}
-  .meter .fill{position:absolute;left:0;right:0;bottom:0;background:var(--ink)}
-  .meter .g{margin-top:8px;font-size:14px;height:20px}
   .msg{position:absolute;left:0;right:0;bottom:40px;text-align:center;font-size:30px;font-weight:900}
   .catchable .msg{font-size:44px}
   .arrival{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:28px 36px;text-align:center;font-size:28px;font-weight:900;display:flex;flex-direction:column;gap:16px;align-items:center}
@@ -136,7 +142,9 @@
     <button data-view="play">플레이</button>
     <button data-view="inbox">받은 공</button>
   </nav>
-  <div class="status"><span id="netStatus">연결 안 됨</span><span id="angleStatus">힌지 --°</span></div>
+  <div class="status"><span id="netStatus">연결 안 됨</span>
+    <div class="hinge" id="hingeBox"><span class="k">HINGE</span><span class="v" id="angleStatus">--°</span><span class="track"><i id="angleBar"></i></span><span class="g" id="gestureLabel"></span></div>
+  </div>
 </header>
 
 <main>
@@ -168,11 +176,6 @@
             </div>
           </details>
         </div>
-      </div>
-      <div class="meter">
-        <div class="num" id="angleNum">--</div>
-        <div class="bar"><div class="fill" id="angleFill" style="height:0"></div></div>
-        <div class="g" id="gestureLabel"></div>
       </div>
       <div class="msg" id="msg">방을 만들거나 참가하세요</div>
     </div>
@@ -622,9 +625,8 @@ const hist = []; let angle = null, lastGesture = 0;
 function onAngle(a) {
   if (!(a >= 0 && a <= 360)) return;
   angle = a;
-  $('#angleNum').textContent = Math.round(a) + '°';
-  $('#angleStatus').textContent = `힌지 ${Math.round(a)}°`;
-  $('#angleFill').style.height = clamp(a / 180) * 100 + '%';
+  $('#angleStatus').textContent = `${Math.round(a)}°`;
+  $('#angleBar').style.width = clamp(a / 180) * 100 + '%';
   const now = performance.now();
   hist.push([now, a]);
   while (hist.length && now - hist[0][0] > WIN) hist.shift();
@@ -640,6 +642,8 @@ function gesture(g) {
   lastGesture = performance.now(); hist.length = 0;
   if (angle != null) hist.push([lastGesture, angle]);
   $('#gestureLabel').textContent = g === 'open' ? '펴기 ↑' : '접기 ↓';
+  const hb = $('#hingeBox'); hb.classList.remove('open', 'fold'); void hb.offsetWidth; hb.classList.add(g);
+  clearTimeout(gesture._t); gesture._t = setTimeout(() => hb.classList.remove('open', 'fold'), 600);
   if (g === 'open') tryThrow(); else tryCatch();
 }
 
