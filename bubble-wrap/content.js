@@ -47,6 +47,21 @@ window.PORTFOLIO_CONTENT = {
           "type": "img"
         }
       ]
+    },
+    {
+      "key": "pov-pov",
+      "title": "POV / POV",
+      "category": "Interactive Design (2) / 2026",
+      "desc": "맥북 두 대의 화면을 접고 펴서 공을 주고받는 웹앱. 몽족의 전통 공놀이 Pov Pob에서 공을 놓치면 소지품을 상대에게 건네는 규칙을 가져와, 같이 있지만 각자 화면만 보는 커플에게 옮겼다.\n\n맥북을 펴면 공을 던지고, 접으면 받는다. 공을 놓친 사람은 그동안 내 공 속에 모아둔 스크린샷과 링크를 통째로 상대에게 건넨다. 담긴 이미지는 모두 리소 망점으로 가공된다.\n\n크롬에서 WebHID로 맥북 덮개의 각도 센서를 읽고, WebRTC로 두 브라우저를 직접 연결해 별도의 서버 없이 동작한다.",
+      "poster": "povpov-archive/cover.jpg",
+      "coverClass": "cover-poster",
+      "layout": "wide",
+      "files": [
+        {
+          "src": "povpov-archive/demo.mp4",
+          "type": "vid"
+        }
+      ]
     }
   ]
 };

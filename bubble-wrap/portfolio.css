@@ -242,3 +242,14 @@ main { padding-top: 32px; min-height: calc(100svh - 74px); }
 @media (max-width: 640px) {
   main { padding-top: 14px; }
 }
+
+/* POV / POV: 영상과 세로 장표를 크게 이어 보는 넓은 상세 */
+.project-dialog.is-wide { width: min(1440px, calc(100% - 48px)); }
+.project-dialog.is-wide .detail-layout { grid-template-columns: minmax(0, 1fr); }
+.project-dialog.is-wide .detail-media video { max-height: none; height: auto; aspect-ratio: 16 / 9; }
+.project-dialog.is-wide .detail-copy { max-width: 760px; }
+.long-board { width: 100%; display: flex; flex-direction: column; gap: 0; }
+.detail-media .long-board img { width: 100%; max-height: none; height: auto; display: block; }
+@media (max-width: 760px) {
+  .project-dialog.is-wide { width: calc(100% - 20px); }
+}

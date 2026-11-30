@@ -42,11 +42,12 @@ function normalizeProject(raw, position, usedKeys) {
     poster: asText(item.poster),
     href: asText(item.href).trim(),
     coverClass: COVER_OPTIONS.some(option => option.value === item.coverClass) ? item.coverClass : 'cover-dark',
+    layout: item.layout === 'wide' ? 'wide' : '',
     files: files
       .filter(file => file && typeof file === 'object' && asText(file.src))
       .map(file => ({
         src: asText(file.src),
-        type: ['vid', 'interactive', 'embed'].includes(file.type) ? file.type : 'img',
+        type: ['vid', 'interactive', 'embed', 'long'].includes(file.type) ? file.type : 'img',
       })),
   };
 }
@@ -432,6 +433,8 @@ function fillDialog(project) {
   document.getElementById('detail-category').textContent = project.category;
   document.getElementById('detail-title').textContent = project.title;
   document.getElementById('detail-description').textContent = project.desc;
+  // 'wide' 프로젝트는 영상과 긴 장표를 한 줄로 크게 보여 줍니다.
+  dialog.classList.toggle('is-wide', project.layout === 'wide');
 
   const signature = JSON.stringify({ poster: project.poster, files: project.files });
   if (detailMedia.dataset.signature === signature) return;
@@ -478,6 +481,22 @@ function fillDialog(project) {
         mount.classList.add('dynamic-riso-error');
         mount.textContent = '스케치를 불러오지 못했습니다. 페이지를 새로고침해 주세요.';
       }
+      return;
+    }
+    if (file.type === 'long') {
+      // 세로로 긴 장표 조각들을 틈 없이 이어 붙입니다.
+      let board = detailMedia.lastElementChild;
+      if (!board || !board.classList.contains('long-board')) {
+        board = document.createElement('div');
+        board.className = 'long-board';
+        detailMedia.append(board);
+      }
+      const image = document.createElement('img');
+      image.src = source;
+      image.alt = `${project.title} 장표 ${board.children.length + 1}`;
+      image.decoding = 'async';
+      image.loading = board.children.length < 2 ? 'eager' : 'lazy';
+      board.append(image);
       return;
     }
     if (file.type === 'img') {
