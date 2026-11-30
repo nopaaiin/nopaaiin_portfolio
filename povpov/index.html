@@ -579,7 +579,7 @@ function updateMsg() {
 const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 // 검정 화살표: dir -1 = 위(상대 쪽으로), 1 = 아래(나에게로)
 function drawArrow(x, y, dir) {
-  const len = H * 0.34, lw = Math.max(6, H * 0.03), head = len * 0.3;
+  const len = H * 0.5, lw = Math.max(10, H * 0.045), head = len * 0.24;
   const tip = y + dir * len / 2, tail = y - dir * len / 2;
   ctx.strokeStyle = INK.ink; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath();
@@ -602,7 +602,7 @@ function tick(now) {
   } else if (S.mode === 'incoming') {
     // 위에서 내려와 가운데에 멈춤, 가운데쯤부터 받을 수 있음
     const k = easeInOut(clamp(p / 0.55));
-    drawArrow(W / 2, -off + (H / 2 + off) * k + (k >= 1 ? Math.sin(now / 160) * 6 : 0), 1);
+    drawArrow(W / 2, -off + (H * 0.44 + off) * k + (k >= 1 ? Math.sin(now / 160) * 6 : 0), 1);
     if (p >= CATCH_FROM) { $('#hud').classList.add('catchable'); $('#msg').textContent = '지금 접어서 받기!'; }
     if (p >= 1) miss();
   } else if (S.mode === 'catch') {
