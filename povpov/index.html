@@ -51,7 +51,7 @@
   .ballWrap .empty{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;z-index:1}
 
   /* play */
-  #view-play{overflow:hidden;background:#fff}
+  #view-play{overflow:hidden;background:#fff;transition:background .5s ease}
   #stage{position:absolute;inset:0;width:100%;height:100%;display:block}
   .hud{position:absolute;inset:0;pointer-events:none}
   .panel{pointer-events:auto;position:absolute;left:20px;top:20px;width:400px;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px;font-weight:700}
@@ -66,15 +66,11 @@
   .meter{position:absolute;right:24px;top:20px;width:120px;text-align:center;font-weight:900}
   .meter .num{font-size:40px;line-height:1}
   .meter .bar{height:180px;border:3px solid var(--ink);border-radius:8px;margin:10px auto 0;width:40px;position:relative;overflow:hidden}
-  .meter .fill{position:absolute;left:0;right:0;bottom:0;background:var(--cyan)}
+  .meter .fill{position:absolute;left:0;right:0;bottom:0;background:var(--ink)}
   .meter .g{margin-top:8px;font-size:14px;height:20px}
   .msg{position:absolute;left:0;right:0;bottom:40px;text-align:center;font-size:30px;font-weight:900}
-  .flash-open{animation:fo .5s}
-  .flash-fold{animation:ff .5s}
-  @keyframes fo{0%{background:var(--lime)}100%{background:#fff}}
-  @keyframes ff{0%{background:var(--pink)}100%{background:#fff}}
-  .catchable .msg{color:var(--pink)}
-  .arrival{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--pink);color:#fff;border:3px solid var(--ink);border-radius:12px;padding:28px 36px;text-align:center;font-size:28px;font-weight:900;display:flex;flex-direction:column;gap:16px;align-items:center}
+  .catchable .msg{font-size:44px}
+  .arrival{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:28px 36px;text-align:center;font-size:28px;font-weight:900;display:flex;flex-direction:column;gap:16px;align-items:center}
   .arrival button{color:var(--ink)}
   .hidden{display:none!important}
 
@@ -91,6 +87,7 @@
   .lbInner img{max-width:90vw;max-height:80vh;border:3px solid #fff;background:#fff}
   #lbMeta{color:#fff;font-weight:700}
   #lbMeta a{color:var(--lime)}
+  #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
   #toast{position:fixed;left:50%;top:80px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;font-weight:700;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none}
   #toast.on{opacity:1}
 </style>
@@ -156,6 +153,7 @@
 
 <div id="lightbox" class="lightbox hidden"><div class="lbInner"><img id="lbImg" alt=""><div id="lbMeta"></div></div></div>
 <div id="toast"></div>
+<canvas id="fx"></canvas>
 
 <script type="module">
 
@@ -508,7 +506,12 @@ const FLIGHT = 2600;        // 공이 날아오는 시간
 const CATCH_FROM = 0.45;    // 이 지점부터 접으면 받기 성공
 const S = { mode: 'off', t0: 0, dur: 1 };
 const gift = { on: false, t0: 0 };
-function setMode(m, dur = 1) { S.mode = m; S.t0 = performance.now(); S.dur = dur; updateMsg(); }
+// 공이 나한테 있으면 시안, 상대 쪽에 있으면 핑크로 화면을 채움
+const BG = { hold: INK.cyan, catch: INK.cyan, dropping: INK.cyan, throwing: INK.pink, empty: INK.pink, incoming: INK.pink };
+function setMode(m, dur = 1) {
+  S.mode = m; S.t0 = performance.now(); S.dur = dur; updateMsg();
+  $('#view-play').style.background = BG[m] || '#fff';
+}
 const ease = t => 1 - Math.pow(1 - t, 3);
 
 function updateMsg() {
@@ -526,62 +529,41 @@ function updateMsg() {
 }
 
 // 3D 위치(x, y, z)를 화면 좌표로 투영해서 2D 원으로 그림
-function project(x, y, z, scale = 1) {
-  const s = CAM / (CAM - z);
-  return { x: W / 2 + x * unit * s, y: H / 2 - y * unit * s, r: unit * s * scale };
-}
-function drawBall(b, prev, fill = '#fff') {
-  if (b.r < 0.5) return;
-  const lw = Math.max(2, b.r * 0.16);
-  ctx.lineCap = 'round'; ctx.lineWidth = lw; ctx.strokeStyle = INK.ink;
-  // 속도선: 움직이는 반대쪽에 짧은 호 두 개
-  if (prev) {
-    const dx = b.x - prev.x, dy = b.y - prev.y, sp = Math.hypot(dx, dy);
-    if (sp > 0.8) {
-      const back = Math.atan2(-dy, -dx);
-      for (const [k, spread] of [[1.45, 0.55], [1.85, 0.4]]) {
-        ctx.beginPath(); ctx.arc(b.x, b.y, b.r * k, back - spread, back + spread); ctx.stroke();
-      }
-    }
-  }
-  ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(0.5, b.r - lw / 2), 0, Math.PI * 2);
-  ctx.fillStyle = fill; ctx.fill(); ctx.stroke();
+const easeInOut = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+// 검정 화살표: dir -1 = 위(상대 쪽으로), 1 = 아래(나에게로)
+function drawArrow(x, y, dir) {
+  const len = H * 0.34, lw = Math.max(6, H * 0.03), head = len * 0.3;
+  const tip = y + dir * len / 2, tail = y - dir * len / 2;
+  ctx.strokeStyle = INK.ink; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, tail); ctx.lineTo(x, tip);
+  ctx.moveTo(x - head, tip - dir * head); ctx.lineTo(x, tip); ctx.lineTo(x + head, tip - dir * head);
+  ctx.stroke();
 }
 
-let prevBall = null;
 function tick(now) {
   requestAnimationFrame(tick);
   ctx.clearRect(0, 0, W, H);
   const p = clamp((now - S.t0) / S.dur);
-  let pos = null, scale = 1;
   $('#hud').classList.remove('catchable');
+  const off = H * 0.35;
 
-  if (S.mode === 'hold') {
-    pos = [0, -0.6 + Math.sin(now / 400) * 0.08, 0];
-  } else if (S.mode === 'throwing') {
-    const e = ease(p);
-    pos = [0, -0.6 + 3.4 * e + Math.sin(Math.PI * p) * 1.2, -32 * e];
+  if (S.mode === 'throwing') {
+    // 화면 가운데에서 위로 빠져나감
+    drawArrow(W / 2, H / 2 + (-H / 2 - off) * easeInOut(p), -1);
     if (p >= 1) setMode('empty');
   } else if (S.mode === 'incoming') {
-    pos = [Math.sin(p * 5) * 0.3, 2.8 * (1 - p) + Math.sin(Math.PI * p) * 1.4 - 0.6 * p, -32 + 34 * p];
+    // 위에서 내려와 가운데에 멈춤, 가운데쯤부터 받을 수 있음
+    const k = easeInOut(clamp(p / 0.55));
+    drawArrow(W / 2, -off + (H / 2 + off) * k + (k >= 1 ? Math.sin(now / 160) * 6 : 0), 1);
     if (p >= CATCH_FROM) { $('#hud').classList.add('catchable'); $('#msg').textContent = '지금 접어서 받기!'; }
     if (p >= 1) miss();
   } else if (S.mode === 'catch') {
-    pos = [0, -0.6, 0]; scale = 1 + Math.sin(Math.PI * p) * 0.25;
     if (p >= 1) setMode('hold');
   } else if (S.mode === 'dropping') {
-    pos = [0, 1.4 - 8 * p * p, 2 - p];
+    // 놓친 화살표는 아래로 떨어져 나감
+    drawArrow(W / 2, H / 2 + (H / 2 + off) * easeInOut(clamp(p / 0.7)), 1);
     if (p >= 1) setMode('hold');
-  }
-
-  if (pos) {
-    const b = project(...pos, scale);
-    drawBall(b, prevBall); prevBall = b;
-  } else prevBall = null;
-
-  if (gift.on) {
-    const g = clamp((now - gift.t0) / 1400);
-    drawBall(project(0, 0.2 + Math.sin(now / 500) * 0.1, -30 + 30 * ease(g), 1.6), null, INK.cyan);
   }
 }
 requestAnimationFrame(tick);
@@ -611,8 +593,6 @@ function gesture(g) {
   lastGesture = performance.now(); hist.length = 0;
   if (angle != null) hist.push([lastGesture, angle]);
   $('#gestureLabel').textContent = g === 'open' ? '펴기 ↑' : '접기 ↓';
-  const hud = $('#view-play'); hud.classList.remove('flash-open', 'flash-fold'); void hud.offsetWidth;
-  hud.classList.add(g === 'open' ? 'flash-open' : 'flash-fold');
   if (g === 'open') tryThrow(); else tryCatch();
 }
 
@@ -716,7 +696,7 @@ function onData(m) {
 function tryThrow() {
   if (S.mode !== 'hold') return;
   if (!conn || !conn.open) return toast('먼저 상대와 연결하세요');
-  setMode('throwing', 700);
+  setMode('throwing', 900);
   send({ type: 'throw', flight: FLIGHT });
 }
 function tryCatch() {
@@ -771,6 +751,56 @@ async function renderInbox() {
   const cur = all.find(b => b.id === selectedBall);
   renderBallInto($('#inboxBall'), cur.items, { emptyText: '빈 공이 도착했어요.' });
 }
+
+/* ================= 클릭 효과: 장표 색으로 파장과 선이 퍼짐 ================= */
+const fx = $('#fx'), fxc = fx.getContext('2d');
+const FX_COLORS = [[0, 200, 224], [255, 79, 160], [197, 242, 62]]; // 시안, 핑크, 라임
+const bursts = []; let fxRunning = false;
+function fxResize() {
+  const d = Math.min(2, devicePixelRatio);
+  fx.width = innerWidth * d; fx.height = innerHeight * d; fxc.setTransform(d, 0, 0, d, 0, 0);
+}
+fxResize(); addEventListener('resize', fxResize);
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function burst(x, y) {
+  const shift = Math.random() * 3 | 0;
+  const cols = FX_COLORS.map((_, i) => FX_COLORS[(i + shift) % 3]);
+  const rays = 10, rot = Math.random() * Math.PI;
+  bursts.push({ x, y, t0: performance.now(), cols, rays, rot });
+  if (!fxRunning) { fxRunning = true; requestAnimationFrame(fxTick); }
+}
+function fxTick(now) {
+  fxc.clearRect(0, 0, innerWidth, innerHeight);
+  for (let i = bursts.length - 1; i >= 0; i--) {
+    const b = bursts[i], a = (now - b.t0) / 750;
+    if (a >= 1) { bursts.splice(i, 1); continue; }
+    const e = 1 - Math.pow(1 - a, 3), fade = 1 - a;
+    // 은은한 그라데이션 파장
+    const r = 12 + 90 * e;
+    const g = fxc.createRadialGradient(b.x, b.y, r * 0.2, b.x, b.y, r);
+    g.addColorStop(0, rgba(b.cols[0], 0));
+    g.addColorStop(0.55, rgba(b.cols[0], 0.22 * fade));
+    g.addColorStop(0.8, rgba(b.cols[1], 0.28 * fade));
+    g.addColorStop(1, rgba(b.cols[2], 0));
+    fxc.fillStyle = g; fxc.beginPath(); fxc.arc(b.x, b.y, r, 0, Math.PI * 2); fxc.fill();
+    // 바깥으로 튀어나가는 짧은 선
+    fxc.lineCap = 'round'; fxc.lineWidth = 3;
+    for (let k = 0; k < b.rays; k++) {
+      const ang = b.rot + k * Math.PI * 2 / b.rays;
+      const r1 = 16 + 62 * e, r2 = r1 + 16 * fade;
+      fxc.strokeStyle = rgba(b.cols[k % 3], 0.85 * fade);
+      fxc.beginPath();
+      fxc.moveTo(b.x + Math.cos(ang) * r1, b.y + Math.sin(ang) * r1);
+      fxc.lineTo(b.x + Math.cos(ang) * r2, b.y + Math.sin(ang) * r2);
+      fxc.stroke();
+    }
+  }
+  if (bursts.length) requestAnimationFrame(fxTick);
+  else { fxRunning = false; fxc.clearRect(0, 0, innerWidth, innerHeight); }
+}
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest('button, .chip, .ballCard, .drop')) burst(e.clientX, e.clientY);
+}, true);
 
 renderBoard();
 // 예전 방식으로 가공된 것은 원본에서 새 리소로 다시 찍기
