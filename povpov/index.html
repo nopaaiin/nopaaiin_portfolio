@@ -26,23 +26,30 @@
   .view.on{display:block}
 
   /* board */
-  #view-board{padding:24px}
-  .adder{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-bottom:24px}
+  #view-board,#view-inbox{padding:24px}
+  #view-board.on,#view-inbox.on{display:flex;flex-direction:column}
+  .adder{flex:none;display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-bottom:24px}
   .drop{border:3px dashed var(--ink);border-radius:10px;padding:28px;text-align:center;font-weight:700;cursor:pointer;line-height:1.6}
   .drop.over{background:var(--cyan)}
   .drop small{font-weight:500;opacity:.6}
   #linkForm{display:flex;gap:8px;align-items:center;border:3px solid var(--ink);border-radius:10px;padding:16px}
   #linkForm input{flex:1}
   #busy{grid-column:1/-1;font-weight:700;min-height:1em}
-  .boardHead{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+  .boardHead{position:absolute;left:0;top:0;z-index:1;display:flex;align-items:baseline;gap:12px;pointer-events:none}
   .boardHead h2{font-size:28px;font-weight:900}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;padding-bottom:40px}
-  .card{position:relative;border:3px solid var(--ink);background:var(--paper);cursor:zoom-in;aspect-ratio:4/5;overflow:hidden}
-  .card img{width:100%;height:100%;object-fit:cover;display:block}
-  .card .tag{position:absolute;left:6px;bottom:6px;right:6px;background:var(--ink);color:#fff;font-size:12px;font-weight:700;padding:3px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .card .del{position:absolute;top:6px;right:6px;padding:0 8px;border-width:2px;font-size:13px;display:none}
-  .card:hover .del{display:block}
-  .empty{grid-column:1/-1;opacity:.5;font-weight:700;padding:30px 0}
+  .ballWrap{flex:1;position:relative;min-height:440px;overflow:hidden}
+  .ballRing{position:absolute;border:4px solid var(--ink);border-radius:50%;background:#fff;pointer-events:none}
+  .chip{position:absolute;left:0;top:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  .chip.drag{cursor:grabbing}
+  .chip .inner{position:relative;width:100%;height:100%;border:3px solid var(--ink);background:var(--paper);overflow:hidden;animation:bob var(--dur,4s) ease-in-out infinite alternate}
+  .chip.drag .inner{animation-play-state:paused;box-shadow:6px 6px 0 var(--ink)}
+  .chip img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
+  @keyframes bob{from{transform:translate(-3px,-5px) rotate(-1.5deg)}to{transform:translate(3px,5px) rotate(1.5deg)}}
+  .chip .tag{position:absolute;left:6px;bottom:6px;right:6px;background:var(--ink);color:#fff;font-size:12px;font-weight:700;padding:3px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chip .del{position:absolute;top:6px;right:6px;padding:0 8px;border-width:2px;font-size:13px;display:none}
+  .chip:hover .del{display:block}
+  .empty{opacity:.5;font-weight:700;padding:30px 0}
+  .ballWrap .empty{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;z-index:1}
 
   /* play */
   #view-play{overflow:hidden;background:#fff}
@@ -73,9 +80,8 @@
   .hidden{display:none!important}
 
   /* inbox */
-  #view-inbox{padding:24px}
   #view-inbox h2{font-size:28px;font-weight:900;margin-bottom:14px}
-  .balls{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:24px}
+  .balls{flex:none;display:flex;gap:14px;flex-wrap:wrap;margin-bottom:24px}
   .ballCard{border:3px solid var(--ink);border-radius:10px;padding:12px 16px;cursor:pointer;font-weight:700;background:#fff}
   .ballCard.on{background:var(--cyan)}
   .ballCard small{display:block;font-weight:500;opacity:.7}
@@ -110,8 +116,7 @@
       <form id="linkForm"><input id="linkInput" type="url" placeholder="https:// 링크 붙여넣기" required><button>링크 담기</button></form>
       <div id="busy"></div>
     </div>
-    <div class="boardHead"><h2>내 공 속</h2><span id="count"></span></div>
-    <div id="grid" class="grid"></div>
+    <div class="ballWrap" id="myBall"><div class="boardHead"><h2>내 공 속</h2><span id="count"></span></div></div>
   </section>
 
   <section id="view-play" class="view">
@@ -146,7 +151,7 @@
   <section id="view-inbox" class="view">
     <h2>받은 공</h2>
     <div id="balls" class="balls"></div>
-    <div id="inboxGrid" class="grid"></div>
+    <div class="ballWrap" id="inboxBall"></div>
   </section>
 </main>
 
@@ -212,24 +217,31 @@ function toOriginal(img, max = 1800) {
   return c.toDataURL('image/jpeg', 0.86);
 }
 
-// 리소 하프톤: 시안, 핑크, 라임 3도 분판 + 망점 각도 + 판 어긋남
+// 리소 하프톤: 이미지마다 리소 잉크 3도를 무작위로 골라 분판 + 망점 각도 + 판 어긋남
+const RISO_INKS = {
+  // 이미지의 빨강/초록/파랑 성분을 각각 반대색 잉크가 맡음 (C, M, Y 판 자리에 리소 잉크)
+  c: ['#0078BF', '#3D5588', '#765BA7', '#00838A', '#00A95C', '#00C8E0'],  // 블루, 페더럴블루, 퍼플, 틸, 그린, 시안
+  m: ['#FF48B0', '#FF665E', '#F65058', '#FF6C2F', '#FF7477'],             // 형광핑크, 브라이트레드, 레드, 오렌지, 형광오렌지
+  y: ['#FFE800', '#FFB511', '#C5F23E'],                                   // 옐로우, 선플라워, 라임
+};
+const pick = a => a[Math.random() * a.length | 0];
 function risoify(img, W = 640) {
   const [iw, ih] = dims(img);
   const H = Math.max(1, Math.round(ih * W / iw));
-  const cell = Math.max(4, Math.round(W / 95));
+  const cell = Math.max(4, Math.round(W / 95 * (0.9 + Math.random() * 0.25)));
   const src = document.createElement('canvas'); src.width = W; src.height = H;
   const sx = src.getContext('2d', { willReadFrequently: true });
   sx.fillStyle = '#fff'; sx.fillRect(0, 0, W, H);
-  sx.filter = `blur(${cell / 3}px)`; sx.drawImage(img, 0, 0, W, H); sx.filter = 'none';
+  sx.filter = `blur(${cell / 3}px) saturate(1.5) contrast(1.15)`; sx.drawImage(img, 0, 0, W, H); sx.filter = 'none';
   const px = sx.getImageData(0, 0, W, H).data;
+
+  const CH = { c: 0, m: 1, y: 2 };
+  const density = (i, kind) => Math.pow(clamp((1 - px[i + CH[kind]] / 255 - 0.04) / 0.8), 0.9);
+  const angles = [15, 45, 75].sort(() => Math.random() - 0.5).map(a => a + Math.random() * 6 - 3);
+  const plates = ['y', 'm', 'c'].map((kind, k) => ({ kind, color: pick(RISO_INKS[kind]), ang: angles[k] }));
 
   const out = document.createElement('canvas'); out.width = W; out.height = H;
   const o = out.getContext('2d'); o.fillStyle = INK.paper; o.fillRect(0, 0, W, H);
-  const plates = [
-    { color: INK.cyan, ch: 0, ang: 15 },
-    { color: INK.pink, ch: 1, ang: 75 },
-    { color: INK.lime, ch: 2, ang: 45 },
-  ];
   const cx = W / 2, cy = H / 2, R = Math.hypot(W, H) / 2 + cell;
   for (const P of plates) {
     const lc = document.createElement('canvas'); lc.width = W; lc.height = H;
@@ -239,15 +251,14 @@ function risoify(img, W = 640) {
       const x = cx + u * ca - v * sa, y = cy + u * sa + v * ca;
       if (x < -cell || y < -cell || x > W + cell || y > H + cell) continue;
       const xi = clamp(x | 0, 0, W - 1), yi = clamp(y | 0, 0, H - 1);
-      let d = 1 - px[(yi * W + xi) * 4 + P.ch] / 255;
-      d = clamp((d - 0.06) / 0.86);
+      const d = density((yi * W + xi) * 4, P.kind);
       if (d < 0.03) continue;
       const r = cell * 0.62 * Math.sqrt(d);
       l.moveTo(x + r, y); l.arc(x, y, r, 0, Math.PI * 2);
     }
     l.fill();
     o.globalCompositeOperation = 'multiply';
-    o.drawImage(lc, Math.random() * 4 - 2, Math.random() * 4 - 2);
+    o.drawImage(lc, Math.random() * 6 - 3, Math.random() * 6 - 3);
   }
   o.globalCompositeOperation = 'source-over';
   return out.toDataURL('image/jpeg', 0.9);
@@ -291,9 +302,10 @@ async function captureLink(url) {
 
 /* ================= 게시판 ================= */
 let items = (await idb.all('items')).sort((a, b) => b.created - a.created);
+const RISO_V = 3;
 
 async function addItem({ img, type = 'image', url = null, title = '' }) {
-  const item = { id: uid(), type, url, title, orig: toOriginal(img), riso: risoify(img), created: Date.now() };
+  const item = { id: uid(), type, url, title, orig: toOriginal(img), riso: risoify(img), rv: RISO_V, created: Date.now() };
   await idb.put('items', item);
   items.unshift(item);
   renderBoard();
@@ -315,28 +327,94 @@ async function addLink(url) {
   $('#busy').textContent = '';
 }
 
-function cardEl(item, { deletable = false } = {}) {
-  const d = document.createElement('div'); d.className = 'card';
-  d.innerHTML = `<img src="${item.riso}" alt="">`;
-  if (item.type === 'link') {
-    const t = document.createElement('div'); t.className = 'tag';
-    t.textContent = '↗ ' + (item.title || item.url); d.append(t);
+/* 공 속 배치: 카드들이 원 안에 기울어진 채 흩어져 떠 있음, 드래그로 옮기기 */
+let zTop = 1;
+const ringOf = wrap => { const w = wrap.clientWidth, h = wrap.clientHeight, D = Math.min(w, h) - 8; return { cx: w / 2, cy: h / 2, R: D / 2, D }; };
+// 이미 놓인 카드들과 가장 멀리 떨어진 자리를 골라 흩뿌림
+function seedPos(others) {
+  const xy = p => [Math.cos(p.a) * p.d, Math.sin(p.a) * p.d];
+  let best = null, bestScore = -1;
+  for (let k = 0; k < 24; k++) {
+    const cand = { a: Math.random() * Math.PI * 2, d: 0.12 + Math.sqrt(Math.random()) * 0.58 };
+    const [x, y] = xy(cand);
+    const score = others.length ? Math.min(...others.map(o => { const [ox, oy] = xy(o); return Math.hypot(x - ox, y - oy); })) : Math.random();
+    if (score > bestScore) { bestScore = score; best = cand; }
   }
-  if (deletable) {
+  return { ...best, rot: (Math.random() * 2 - 1) * 14, s: 0.8 + Math.random() * 0.45 };
+}
+
+function chipEl(item, wrap, editable) {
+  const c = document.createElement('div'); c.className = 'chip'; c._ratio = 0.8; c.style.zIndex = ++zTop;
+  const inner = document.createElement('div'); inner.className = 'inner';
+  inner.style.setProperty('--dur', (2.5 + Math.random() * 2.5).toFixed(2) + 's');
+  inner.style.animationDelay = -(Math.random() * 4).toFixed(2) + 's';
+  const img = new Image(); img.alt = ''; img.draggable = false;
+  img.onload = () => { c._ratio = clamp(img.naturalWidth / img.naturalHeight, 0.7, 1.4); wrap._layout && wrap._layout(); };
+  img.src = item.riso; inner.append(img);
+  if (item.type === 'link') {
+    const t = document.createElement('div'); t.className = 'tag'; t.textContent = '↗ ' + (item.title || item.url); inner.append(t);
+  }
+  if (editable) {
     const b = document.createElement('button'); b.className = 'del'; b.textContent = '×';
+    b.onpointerdown = e => e.stopPropagation();
     b.onclick = async e => {
       e.stopPropagation(); await idb.del('items', item.id);
       items = items.filter(i => i.id !== item.id); renderBoard();
     };
-    d.append(b);
+    inner.append(b);
   }
-  d.onclick = () => openLightbox(item);
-  return d;
+  c.append(inner); wrap.append(c);
+
+  let grab = null, moved = false;
+  c.onpointerdown = e => {
+    const { cx, cy, R } = ringOf(wrap), r = wrap.getBoundingClientRect();
+    const ox = cx + Math.cos(item.pos.a) * item.pos.d * R, oy = cy + Math.sin(item.pos.a) * item.pos.d * R;
+    grab = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left - ox, dy: e.clientY - r.top - oy };
+    moved = false; c.setPointerCapture(e.pointerId); c.style.zIndex = ++zTop;
+  };
+  c.onpointermove = e => {
+    if (!grab) return;
+    if (!moved && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) < 5) return;
+    moved = true; c.classList.add('drag');
+    const { cx, cy, R } = ringOf(wrap), r = wrap.getBoundingClientRect();
+    const x = e.clientX - r.left - grab.dx - cx, y = e.clientY - r.top - grab.dy - cy;
+    item.pos.a = Math.atan2(y, x); item.pos.d = clamp(Math.hypot(x, y) / R, 0, 0.78);
+    wrap._layout();
+  };
+  c.onpointerup = () => {
+    if (!grab) return; grab = null; c.classList.remove('drag');
+    if (!moved) openLightbox(item); else if (editable) idb.put('items', item);
+  };
+  return c;
 }
+
+function renderBallInto(wrap, list, { editable = false, emptyText = '' } = {}) {
+  wrap.querySelectorAll('.ballRing,.chip,.empty').forEach(e => e.remove());
+  const ring = document.createElement('div'); ring.className = 'ballRing'; wrap.prepend(ring);
+  if (!list.length && emptyText) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = emptyText; wrap.append(p); }
+  for (const it of list) {
+    if (it.pos) continue;
+    it.pos = seedPos(list.filter(o => o.pos && o !== it).map(o => o.pos));
+    if (editable) idb.put('items', it);
+  }
+  const chips = list.map(it => chipEl(it, wrap, editable));
+  wrap._layout = () => {
+    const { cx, cy, R, D } = ringOf(wrap); if (D <= 0) return;
+    Object.assign(ring.style, { width: D + 'px', height: D + 'px', left: cx - R + 'px', top: cy - R + 'px' });
+    const base = D * clamp(0.5 / Math.sqrt(Math.max(list.length, 1)), 0.13, 0.3);
+    chips.forEach((c, i) => {
+      const p = list[i].pos, w = base * p.s, h = w / c._ratio;
+      const x = cx + Math.cos(p.a) * p.d * R, y = cy + Math.sin(p.a) * p.d * R;
+      c.style.width = w + 'px'; c.style.height = h + 'px';
+      c.style.transform = `translate(${x - w / 2}px, ${y - h / 2}px) rotate(${p.rot}deg)`;
+    });
+  };
+  wrap._layout();
+}
+addEventListener('resize', () => document.querySelectorAll('.ballWrap').forEach(w => w._layout && w._layout()));
+
 function renderBoard() {
-  const g = $('#grid'); g.innerHTML = '';
-  if (!items.length) g.innerHTML = '<p class="empty">아직 공이 비어 있어요. 스크린샷이나 링크를 담아보세요.</p>';
-  items.forEach(it => g.append(cardEl(it, { deletable: true })));
+  renderBallInto($('#myBall'), items, { editable: true, emptyText: '아직 공이 비어 있어요. 스크린샷이나 링크를 담아보세요.' });
   $('#count').textContent = `${items.length}개`;
 }
 
@@ -372,6 +450,7 @@ function showView(v) {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'view-' + v));
   if (v === 'play') resize();
+  if (v === 'board') $('#myBall')._layout && $('#myBall')._layout();
   if (v === 'inbox') renderInbox();
 }
 
@@ -644,7 +723,7 @@ let selectedBall = null;
 async function renderInbox() {
   const all = (await idb.all('inbox')).sort((a, b) => b.at - a.at);
   const balls = $('#balls'); balls.innerHTML = '';
-  if (!all.length) { balls.innerHTML = '<p class="empty">아직 받은 공이 없어요.</p>'; $('#inboxGrid').innerHTML = ''; return; }
+  if (!all.length) { balls.innerHTML = '<p class="empty">아직 받은 공이 없어요.</p>'; $('#inboxBall').innerHTML = ''; return; }
   if (!all.some(b => b.id === selectedBall)) selectedBall = all[0].id;
   for (const b of all) {
     const el = document.createElement('div'); el.className = 'ballCard' + (b.id === selectedBall ? ' on' : '');
@@ -654,12 +733,18 @@ async function renderInbox() {
     balls.append(el);
   }
   const cur = all.find(b => b.id === selectedBall);
-  const g = $('#inboxGrid'); g.innerHTML = '';
-  if (!cur.items.length) g.innerHTML = '<p class="empty">빈 공이 도착했어요.</p>';
-  cur.items.forEach(it => g.append(cardEl(it)));
+  renderBallInto($('#inboxBall'), cur.items, { emptyText: '빈 공이 도착했어요.' });
 }
 
 renderBoard();
+// 예전 방식으로 가공된 것은 원본에서 새 리소로 다시 찍기
+(async () => {
+  if (items.every(i => i.rv === RISO_V)) return;
+  for (const it of items.filter(i => i.rv !== RISO_V)) {
+    try { it.riso = risoify(await loadImg(it.orig)); it.rv = RISO_V; await idb.put('items', it); } catch (e) { console.warn(e); }
+  }
+  renderBoard();
+})();
 </script>
 </body>
 </html>
