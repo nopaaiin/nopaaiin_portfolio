@@ -28,16 +28,24 @@
   /* board */
   #view-board,#view-inbox{padding:24px}
   #view-board.on,#view-inbox.on{display:flex;flex-direction:column}
-  .adder{flex:none;display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin-bottom:24px}
-  .drop{border:3px dashed var(--ink);border-radius:10px;padding:28px;text-align:center;font-weight:700;cursor:pointer;line-height:1.6}
-  .drop.over{background:var(--cyan)}
-  .drop small{font-weight:500;opacity:.6}
-  #linkForm{display:flex;gap:8px;align-items:center;border:3px solid var(--ink);border-radius:10px;padding:16px}
-  #linkForm input{flex:1}
-  #busy{grid-column:1/-1;font-weight:700;min-height:1em}
+  #view-board{position:relative}
+  .addbar{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;background:#fff;border:3px solid var(--ink);border-radius:10px;padding:8px 8px 8px 16px;font-weight:700;white-space:nowrap}
+  .addbar #busy{font-size:14px;opacity:.6;min-width:200px}
+  #linkForm{display:flex;gap:8px;align-items:center}
+  #linkForm input{width:280px;padding:6px 10px}
+  .addbar button{padding:6px 14px}
   .boardHead{position:absolute;left:0;top:0;z-index:1;display:flex;align-items:baseline;gap:12px;pointer-events:none}
   .boardHead h2{font-size:28px;font-weight:900}
-  .ballWrap{flex:1;position:relative;min-height:440px;overflow:hidden}
+  .ballWrap{flex:1;position:relative;min-height:440px;overflow:hidden;isolation:isolate;border-radius:10px;transition:background .2s}
+  .ballWrap.over{background:rgba(0,200,224,.14);outline:4px dashed var(--ink);outline-offset:-4px}
+  .ballWrap.over::after{content:'놓으면 공 속에 담겨요';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:900;z-index:999999;pointer-events:none}
+  /* 접속 인트로: 표지처럼 시안 위에 POV / POV가 물결로 차오름 */
+  #intro{position:fixed;inset:0;z-index:100;background:#38d9e6;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .8s cubic-bezier(.7,0,.2,1)}
+  #intro.out{transform:translateY(-100%)}
+  #intro svg{width:min(86vw,1300px);overflow:visible}
+  #intro text{font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;font-weight:800;font-size:200px;letter-spacing:-12px}
+  #intro .ghost{fill:rgba(255,255,255,.22)}
+  #intro .fill{fill:#fff}
   .chip{position:absolute;left:0;top:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
   .chip.drag{cursor:grabbing}
   .chip .inner{position:relative;width:100%;height:100%;border:3px solid var(--ink);background:var(--paper);overflow:hidden;animation:bob var(--dur,4s) ease-in-out infinite alternate}
@@ -93,6 +101,34 @@
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true">
+  <svg viewBox="0 0 1000 240"><defs><clipPath id="waveClip"><path id="wavePath" d="M0 260 L1000 260 Z"/></clipPath></defs>
+    <text class="ghost" x="500" y="190" text-anchor="middle">POV / POV</text>
+    <text class="fill" x="500" y="190" text-anchor="middle" clip-path="url(#waveClip)">POV / POV</text>
+  </svg>
+</div>
+<script>
+(function () {
+  const intro = document.getElementById('intro'), path = document.getElementById('wavePath');
+  const DUR = 1700; let t0 = null, done = false;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function wave(level, ph) {
+    let d = 'M0 ' + level;
+    for (let x = 0; x <= 1000; x += 20) d += ' L' + x + ' ' + (level + Math.sin(x / 70 + ph) * 12).toFixed(1);
+    return d + ' L1000 300 L0 300 Z';
+  }
+  function finish() { if (done) return; done = true; intro.classList.add('out'); setTimeout(() => intro.remove(), 900); }
+  function frame(now) {
+    if (t0 === null) t0 = now;
+    const p = Math.min(1, (now - t0) / DUR);
+    path.setAttribute('d', wave(250 - 270 * ease(p), now / 160));
+    if (p < 1 && !done) requestAnimationFrame(frame); else setTimeout(finish, 350);
+  }
+  intro.onclick = finish;
+  const ready = document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 800))]) : Promise.resolve();
+  ready.then(() => requestAnimationFrame(frame));
+})();
+</script>
 <header>
   <div class="logo">POV / POV</div>
   <nav>
@@ -105,14 +141,13 @@
 
 <main>
   <section id="view-board" class="view on">
-    <div class="adder">
-      <div id="drop" class="drop">스크린샷을 끌어다 놓거나 ⌘V로 붙여넣기<br><small>또는 클릭해서 파일 선택</small>
-        <input type="file" id="file" accept="image/*" multiple hidden>
-      </div>
+    <div class="ballWrap" id="myBall" data-bottom="84"><div class="boardHead"><h2>내 공 속</h2><span id="count"></span></div></div>
+    <div class="addbar">
+      <span id="busy">스크린샷을 끌어다 놓거나 ⌘V</span>
       <form id="linkForm"><input id="linkInput" type="url" placeholder="https:// 링크 붙여넣기" required><button>링크 담기</button></form>
-      <div id="busy"></div>
+      <button id="pickBtn" type="button">파일 선택</button>
+      <input type="file" id="file" accept="image/*" multiple hidden>
     </div>
-    <div class="ballWrap" id="myBall"><div class="boardHead"><h2>내 공 속</h2><span id="count"></span></div></div>
   </section>
 
   <section id="view-play" class="view">
@@ -341,6 +376,7 @@ async function addItem({ img, type = 'image', url = null, title = '' }) {
   items.unshift(item);
   renderBoard();
 }
+const HINT = '스크린샷을 끌어다 놓거나 ⌘V';
 async function addBlobs(files) {
   const imgs = [...files].filter(f => f.type.startsWith('image/'));
   for (const [i, f] of imgs.entries()) {
@@ -348,20 +384,20 @@ async function addBlobs(files) {
     try { await addItem({ img: await blobToImg(f), title: f.name || '스크린샷' }); }
     catch (e) { console.error(e); toast('이미지를 읽지 못했어요'); }
   }
-  $('#busy').textContent = '';
+  $('#busy').textContent = HINT;
 }
 async function addLink(url) {
   $('#busy').textContent = '링크 캡처 중…';
   const { img, title, host } = await captureLink(url);
   $('#busy').textContent = '리소 가공 중…';
   await addItem({ img, type: 'link', url, title: title || host });
-  $('#busy').textContent = '';
+  $('#busy').textContent = HINT;
 }
 
 /* 공 속 배치: 카드들이 원 안에 기울어진 채 흩어져 떠 있음, 드래그로 옮기기 */
 let zTop = 1;
 // 보이지 않는 공: 영역 전체를 채우는 타원 안에 카드들이 떠 있음
-const ringOf = wrap => { const w = wrap.clientWidth, h = wrap.clientHeight; return { w, h, cx: w / 2, cy: h / 2, rx: w / 2, ry: h / 2, D: Math.min(w, h) }; };
+const ringOf = wrap => { const w = wrap.clientWidth, h = wrap.clientHeight - (+wrap.dataset.bottom || 0); return { w, h, cx: w / 2, cy: h / 2, rx: w / 2, ry: h / 2, D: Math.min(w, h) }; };
 // 이미 놓인 카드들과 가장 멀리 떨어진 자리를 골라 흩뿌림
 function seedPos(others) {
   const xy = p => [Math.cos(p.a) * p.d, Math.sin(p.a) * p.d];
@@ -463,12 +499,23 @@ function openLightbox(item) {
 }
 $('#lightbox').onclick = () => $('#lightbox').classList.add('hidden');
 
-const drop = $('#drop');
-drop.onclick = () => $('#file').click();
+// 내 공 영역 전체가 드롭 자리: 파일, 다른 탭에서 끌어온 이미지나 링크 모두 받음
+$('#pickBtn').onclick = () => $('#file').click();
 $('#file').onchange = e => { addBlobs(e.target.files); e.target.value = ''; };
-drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-drop.ondragleave = () => drop.classList.remove('over');
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); addBlobs(e.dataTransfer.files); };
+const board = $('#view-board'), myBall = $('#myBall');
+const isDrag = e => [...(e.dataTransfer?.types || [])].some(t => t === 'Files' || t === 'text/uri-list');
+board.addEventListener('dragover', e => { if (!isDrag(e)) return; e.preventDefault(); myBall.classList.add('over'); });
+board.addEventListener('dragleave', e => { if (!board.contains(e.relatedTarget)) myBall.classList.remove('over'); });
+board.addEventListener('drop', e => {
+  e.preventDefault(); myBall.classList.remove('over');
+  const files = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/'));
+  if (files.length) return addBlobs(files);
+  const url = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').split('\n')[0].trim();
+  if (/^https?:\/\//.test(url)) addLink(url);
+});
+// 화면 다른 곳에 떨어뜨려도 브라우저가 파일을 열지 않게
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => e.preventDefault());
 document.addEventListener('paste', e => {
   if (!$('#view-board').classList.contains('on')) return;
   const files = [...e.clipboardData.items].filter(i => i.type.startsWith('image/')).map(i => i.getAsFile());
@@ -799,7 +846,7 @@ function fxTick(now) {
   else { fxRunning = false; fxc.clearRect(0, 0, innerWidth, innerHeight); }
 }
 document.addEventListener('pointerdown', e => {
-  if (e.target.closest('button, .chip, .ballCard, .drop')) burst(e.clientX, e.clientY);
+  if (e.target.closest('button, .chip, .ballCard')) burst(e.clientX, e.clientY);
 }, true);
 
 renderBoard();
