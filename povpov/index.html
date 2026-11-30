@@ -280,20 +280,42 @@ function textCard(title, host) {
   return c;
 }
 
-// 링크 → 캡처 (microlink 무료 API, 실패하면 글자 카드)
+// 이미지 받아오기: 바로 받고, 막히면 CORS 중계(weserv)로 한 번 더
+async function fetchImage(url) {
+  const tries = [url, `https://images.weserv.nl/?url=${encodeURIComponent(url)}&output=jpg`];
+  for (const u of tries) {
+    try {
+      const r = await fetch(u); if (!r.ok) continue;
+      const b = await r.blob(); if (!b.type.startsWith('image/')) continue;
+      return await blobToImg(b);
+    } catch {}
+  }
+  return null;
+}
+async function microlink(url, extra = '') {
+  const r = await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}${extra}`);
+  const j = await r.json();
+  return j.status === 'success' ? j.data : null;
+}
+
+// 링크 → 대표 이미지(og:image) 먼저, 없으면 페이지 캡처, 그것도 안 되면 글자 카드
 async function captureLink(url) {
   let title = url, host = '';
   try { host = new URL(url).hostname.replace(/^www\./, ''); } catch {}
   try {
-    const api = `https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=true&viewport.width=1280&viewport.height=1600`;
-    const j = await (await fetch(api)).json();
-    if (j.status === 'success') {
-      title = j.data.title || title;
-      const shot = j.data.screenshot?.url || j.data.image?.url;
-      if (shot) {
-        const blob = await (await fetch(shot)).blob();
-        return { img: await blobToImg(blob), title, host };
+    const meta = await microlink(url);
+    if (meta) {
+      title = meta.title || title;
+      const im = meta.image;
+      if (im?.url && !(im.width && im.width < 200)) {
+        const img = await fetchImage(im.url);
+        if (img) return { img, title, host };
       }
+    }
+    const shot = await microlink(url, '&screenshot=true&meta=false&viewport.width=1280&viewport.height=1600');
+    if (shot?.screenshot?.url) {
+      const img = await fetchImage(shot.screenshot.url);
+      if (img) return { img, title, host };
     }
   } catch (e) { console.warn('링크 캡처 실패', e); }
   return { img: textCard(title, host), title, host };
