@@ -511,7 +511,7 @@ function openLightbox(item) {
   if (item.url) {
     const a = document.createElement('a'); a.href = item.url; a.target = '_blank'; a.rel = 'noopener';
     a.textContent = '링크 열기 ↗ ' + item.url; a.onclick = e => e.stopPropagation(); m.append(a);
-  } else m.textContent = item.title || '';
+  }
   $('#lightbox').classList.remove('hidden');
 }
 $('#lightbox').onclick = () => $('#lightbox').classList.add('hidden');
@@ -615,7 +615,7 @@ function tick(now) {
 
   if (S.mode === 'throwing') {
     // 화면 가운데에서 위로 빠져나감
-    drawArrow(W / 2, H / 2 + (-H / 2 - off) * easeInOut(p), -1);
+    drawArrow(W / 2, H * 0.33 + (-H * 0.33 - off) * easeInOut(p), -1);
     if (p >= 1) setMode('empty');
   } else if (S.mode === 'incoming') {
     // 위에서 내려와 가운데에 멈춤, 가운데쯤부터 받을 수 있음
@@ -627,7 +627,7 @@ function tick(now) {
     if (p >= 1) setMode('hold');
   } else if (S.mode === 'dropping') {
     // 놓친 화살표는 아래로 떨어져 나감
-    drawArrow(W / 2, H / 2 + (H / 2 + off) * easeInOut(clamp(p / 0.7)), 1);
+    drawArrow(W / 2, H * 0.33 + (H * 0.67 + off) * easeInOut(clamp(p / 0.7)), 1);
     if (p >= 1) setMode('hold');
   }
 }
