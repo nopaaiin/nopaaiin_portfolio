@@ -219,9 +219,9 @@ function toOriginal(img, max = 1800) {
 // 리소 하프톤: 이미지마다 리소 잉크 3도를 무작위로 골라 분판 + 망점 각도 + 판 어긋남
 const RISO_INKS = {
   // 이미지의 빨강/초록/파랑 성분을 각각 반대색 잉크가 맡음 (C, M, Y 판 자리에 리소 잉크)
-  c: ['#0078BF', '#3D5588', '#765BA7', '#00838A', '#00A95C', '#00C8E0'],  // 블루, 페더럴블루, 퍼플, 틸, 그린, 시안
-  m: ['#FF48B0', '#FF665E', '#F65058', '#FF6C2F', '#FF7477'],             // 형광핑크, 브라이트레드, 레드, 오렌지, 형광오렌지
-  y: ['#FFE800', '#FFB511', '#C5F23E'],                                   // 옐로우, 선플라워, 라임
+  c: ['#0078BF', '#3D5588', '#765BA7', '#3255A4', '#5EC8E5'],  // 블루, 페더럴블루, 퍼플, 미디엄블루, 아쿠아
+  m: ['#FF48B0', '#FF665E', '#F65058', '#FF6C2F', '#FF7477'],   // 형광핑크, 브라이트레드, 레드, 오렌지, 형광오렌지
+  y: ['#FFE800', '#FFB511', '#FFD200'],                         // 옐로우, 선플라워, 골드
 };
 const pick = a => a[Math.random() * a.length | 0];
 function risoify(img, W = 640) {
@@ -235,7 +235,13 @@ function risoify(img, W = 640) {
   const px = sx.getImageData(0, 0, W, H).data;
 
   const CH = { c: 0, m: 1, y: 2 };
-  const density = (i, kind) => Math.pow(clamp((1 - px[i + CH[kind]] / 255 - 0.04) / 0.8), 0.9);
+  const raw = (i, ch) => clamp((1 - px[i + ch] / 255 - 0.04) / 0.8);
+  // 어두운 곳에서는 노란 판을 빼서 (파랑+노랑=초록으로 탁해지는 것 방지) 보라, 남색 쪽으로 가라앉게
+  const density = (i, kind) => {
+    const c = raw(i, 0), m = raw(i, 1), y = raw(i, 2), k = Math.min(c, m, y);
+    const v = kind === 'c' ? c : kind === 'm' ? m : y - 0.85 * k;
+    return Math.pow(clamp(v), 0.9);
+  };
   const angles = [15, 45, 75].sort(() => Math.random() - 0.5).map(a => a + Math.random() * 6 - 3);
   const plates = ['y', 'm', 'c'].map((kind, k) => ({ kind, color: pick(RISO_INKS[kind]), ang: angles[k] }));
 
@@ -329,7 +335,7 @@ async function captureLink(url) {
 
 /* ================= 게시판 ================= */
 let items = (await idb.all('items')).sort((a, b) => b.created - a.created);
-const RISO_V = 3;
+const RISO_V = 4;
 
 async function addItem({ img, type = 'image', url = null, title = '' }) {
   const item = { id: uid(), type, url, title, orig: toOriginal(img), riso: risoify(img), rv: RISO_V, created: Date.now() };
