@@ -59,7 +59,8 @@ window.PORTFOLIO_CONTENT = {
       "files": [
         {
           "src": "povpov-archive/demo.mp4",
-          "type": "vid"
+          "type": "vid",
+          "rate": 2
         },
         {
           "src": "povpov-archive/board-01.png",

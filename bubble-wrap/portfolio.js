@@ -48,6 +48,7 @@ function normalizeProject(raw, position, usedKeys) {
       .map(file => ({
         src: asText(file.src),
         type: ['vid', 'interactive', 'embed', 'long'].includes(file.type) ? file.type : 'img',
+        rate: Number(file.rate) > 0 ? Number(file.rate) : 1,
       })),
   };
 }
@@ -514,6 +515,13 @@ function fillDialog(project) {
     video.controls = true;
     video.playsInline = true;
     video.preload = 'metadata';
+    // 재생 속도 지정 (예: POV / POV 시연 영상은 2배속)
+    if (file.rate !== 1) {
+      const applyRate = () => { video.defaultPlaybackRate = file.rate; video.playbackRate = file.rate; };
+      applyRate();
+      video.addEventListener('loadedmetadata', applyRate);
+      video.addEventListener('play', applyRate, { once: true });
+    }
     video.setAttribute('aria-label', `${project.title} 영상`);
     const fallback = document.createElement('a');
     fallback.href = source;
