@@ -667,25 +667,32 @@ function gesture(g) {
 
 // WebHID로 맥북 힌지 센서 읽기 (Apple 0x05AC / 0x8104, Usage page 0x20, usage 0x8A)
 const HID_FILTER = { vendorId: 0x05ac, productId: 0x8104, usagePage: 0x0020, usage: 0x008a };
+let lastInput = 0;
+const polling = new WeakSet();
 async function openHid(dev) {
   if (!dev.opened) await dev.open();
-  let got = false;
-  dev.addEventListener('inputreport', e => {
-    got = true;
-    onAngle(e.data.byteLength >= 2 ? e.data.getUint16(0, true) : e.data.getUint8(0));
-  });
-  $('#hidInfo').textContent = '연결됨: ' + dev.productName;
-  await sleep(800);
-  if (!got) pollFeature(dev);
+  if (!dev.__povListen) {
+    dev.__povListen = true;
+    dev.addEventListener('inputreport', e => {
+      lastInput = performance.now();
+      onAngle(e.data.byteLength >= 2 ? e.data.getUint16(0, true) : e.data.getUint8(0));
+    });
+  }
+  $('#hidInfo').textContent = '연결됨: ' + (dev.productName || 'Lid Angle Sensor');
+  // 입력 리포트가 안 오거나 띄엄띄엄 오는 맥북이 있어서, 끊기면 직접 계속 읽어온다
+  if (!polling.has(dev)) { polling.add(dev); pollFeature(dev); }
 }
 async function pollFeature(dev) {
+  let fails = 0;
   while (dev.opened) {
-    try {
-      const dv = await dev.receiveFeatureReport(1);
-      const off = dv.byteLength >= 3 && dv.getUint8(0) === 1 ? 1 : 0;
-      onAngle(dv.getUint16(off, true));
-    } catch (e) { console.warn(e); await sleep(500); }
-    await sleep(40);
+    if (performance.now() - lastInput > 120) {
+      try {
+        const dv = await dev.receiveFeatureReport(1);
+        const off = dv.byteLength >= 3 && dv.getUint8(0) === 1 ? 1 : 0;
+        onAngle(dv.getUint16(off, true)); fails = 0;
+      } catch (e) { if (++fails === 3) console.warn('feature report', e); await sleep(300); }
+    }
+    await sleep(30);
   }
 }
 $('#hidBtn').onclick = async () => {
