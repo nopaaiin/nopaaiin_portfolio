@@ -187,7 +187,7 @@
             <div>
               <span>키보드 ↑ 펴기(던지기) / ↓ 접기(받기)</span>
               <label>가상 힌지 <input type="range" id="sim" min="0" max="180" value="110"></label>
-              <label>민감도 <input type="number" id="th" value="10" min="3" max="40" style="width:70px">° 이상 움직이면 동작</label>
+              <label>민감도 <input type="number" id="th" value="5" min="2" max="40" style="width:70px">° 넘게 펴면 던지기, 접으면 받기</label>
             </div>
           </details>
         </div>
@@ -575,6 +575,7 @@ const gift = { on: false, t0: 0 };
 const BG = { hold: INK.cyan, catch: INK.cyan, dropping: INK.cyan, throwing: INK.pink, empty: INK.pink, incoming: INK.pink };
 function setMode(m, dur = 1) {
   S.mode = m; S.t0 = performance.now(); S.dur = dur; updateMsg();
+  hingeBase = angle; // 상태가 바뀌면 지금 각도를 새 기준으로
   $('#view-play').style.background = BG[m] || '#fff';
 }
 const ease = t => 1 - Math.pow(1 - t, 3);
@@ -635,7 +636,7 @@ requestAnimationFrame(tick);
 
 /* ================= 힌지 각도 + 제스처 ================= */
 const WIN = 450, COOLDOWN = 650;
-const hist = []; let angle = null, lastGesture = 0;
+const hist = []; var angle = null, lastGesture = 0, hingeBase = null;
 
 function onAngle(a) {
   if (!(a >= 0 && a <= 360)) return;
@@ -649,15 +650,20 @@ function onAngle(a) {
   hist.push([now, a]);
   while (hist.length && now - hist[0][0] > WIN) hist.shift();
   if (now - lastGesture < COOLDOWN) return;
-  let mn = Infinity, mx = -Infinity;
-  for (const [, v] of hist) { mn = Math.min(mn, v); mx = Math.max(mx, v); }
-  const th = +$('#th').value || 10;
-  if (a - mn >= th) gesture('open');
-  else if (mx - a >= th) gesture('fold');
+  // 기준 각도: 공을 든 동안은 가장 많이 접혔던 각도, 공이 날아오는 동안은 가장 많이 펴졌던 각도.
+  // 기준보다 민감도만큼 더 펴면 던지기, 더 접으면 받기 (속도와 상관없이)
+  const th = +$('#th').value || 5;
+  if (S.mode === 'hold') {
+    if (hingeBase == null || a < hingeBase) hingeBase = a;
+    if (a - hingeBase >= th) gesture('open');
+  } else if (S.mode === 'incoming') {
+    if (hingeBase == null || a > hingeBase) hingeBase = a;
+    if (hingeBase - a >= th) gesture('fold');
+  }
 }
 
 function gesture(g) {
-  lastGesture = performance.now(); hist.length = 0;
+  lastGesture = performance.now(); hist.length = 0; hingeBase = angle;
   if (angle != null) hist.push([lastGesture, angle]);
   $('#gestureLabel').textContent = g === 'open' ? '펴기 ↑' : '접기 ↓';
   const hb = $('#hingeBox'); hb.classList.remove('open', 'fold'); void hb.offsetWidth; hb.classList.add(g);
