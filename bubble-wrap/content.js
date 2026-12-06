@@ -63,6 +63,11 @@ window.PORTFOLIO_CONTENT = {
           "rate": 2
         },
         {
+          "src": "https://youtu.be/IEE6aoN0wjU",
+          "type": "link",
+          "label": "YouTube에서 보기"
+        },
+        {
           "src": "povpov-archive/board-01.png",
           "type": "long"
         },

@@ -47,7 +47,8 @@ function normalizeProject(raw, position, usedKeys) {
       .filter(file => file && typeof file === 'object' && asText(file.src))
       .map(file => ({
         src: asText(file.src),
-        type: ['vid', 'interactive', 'embed', 'long'].includes(file.type) ? file.type : 'img',
+        type: ['vid', 'interactive', 'embed', 'long', 'link'].includes(file.type) ? file.type : 'img',
+        label: typeof file.label === 'string' ? file.label : '',
         rate: Number(file.rate) > 0 ? Number(file.rate) : 1,
       })),
   };
@@ -482,6 +483,22 @@ function fillDialog(project) {
         mount.classList.add('dynamic-riso-error');
         mount.textContent = '스케치를 불러오지 못했습니다. 페이지를 새로고침해 주세요.';
       }
+      return;
+    }
+    if (file.type === 'link') {
+      // 영상과 장표 사이에 넣는 바깥 링크 (예: 유튜브)
+      const link = document.createElement('a');
+      link.className = 'media-link';
+      link.href = file.src;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      const label = document.createElement('span');
+      label.textContent = file.label || '링크 열기';
+      const url = document.createElement('span');
+      url.className = 'media-link-url';
+      url.textContent = `${file.src.replace(/^https?:\/\//, '')} ↗`;
+      link.append(label, url);
+      detailMedia.append(link);
       return;
     }
     if (file.type === 'long') {
