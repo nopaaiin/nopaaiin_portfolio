@@ -58,7 +58,7 @@ window.PORTFOLIO_CONTENT = {
       "layout": "wide",
       "files": [
         {
-          "src": "povpov-archive/demo.mp4",
+          "src": "povpov-archive/demo-final.mp4",
           "type": "vid",
           "rate": 2
         },
