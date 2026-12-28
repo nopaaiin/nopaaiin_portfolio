@@ -110,7 +110,7 @@ window.PORTFOLIO_CONTENT = {
       "title": "PINK ++",
       "category": "Photography / Book design / 2026",
       "desc": "『PINK ++』, 2026, 스노우지에 디지털 인쇄, 포맥스 표지, 나사제본, 26쪽\n\n172mm*102mm\n\n윤정미 작가의 「The Pink and Blue Project」 속 아이들의 방은 분홍으로 빽빽하다. 그 밀도는 분홍이 개인의 취향이기 이전에 사회와 시장이 건네준 색일 수 있음을 보여준다. 그 사진 속 분홍은 주어진 색이었다.\n\n내 사진 안에는 원래 핑크였던 것, 핑크가 아니었던 것, 그 사이에서 애매했던 것이 함께 있다. 나는 그 차이를 뭉개듯 모든 이미지를 하나의 핑크로 덮었다. 핑크는 사물이 가진 성질이 아니라 이름 붙이는 행위에서 생겨나며, 그렇다면 색뿐 아니라 감정과 생각, 사상까지도 핑크가 될 수 있다.\n\n사진은 인화물과 책, 두 가지 형식으로 놓인다. 책 『PINK ++』는 낱장을 나사로 묶은 구조로, 언제든 페이지를 풀고 더할 수 있다. 핑크를 찾는 일이 끝나지 않는 한 이 책도 완결되지 않는다.",
-      "poster": "media/pink-plus-hand.jpg",
+      "poster": "media/pink-plus-cover.jpg",
       "coverClass": "cover-photo",
       "files": [
         {
