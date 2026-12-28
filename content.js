@@ -106,32 +106,17 @@ window.PORTFOLIO_CONTENT = {
       ]
     },
     {
-      "key": "dynamic-riso",
-      "title": "Dynamic Riso",
-      "category": "Interactive Design (2) / 2026",
-      "desc": "Interactive Design (2) 소과제 ‘Dynamic Balance’. 지도교수 이나림.\n\n리소그래프의 네 가지 잉크 판을 서로 다른 물성을 가진 네 개의 물리 레이어로 번역했다. 완벽하게 포개진 도형들은 같은 순간에 움직이기 시작하지만, 무게·탄성·마찰의 차이로 각기 다른 궤적을 그리며 어긋난다. 화면을 열면 시작 장면부터 붕괴, 마지막 인쇄 자국까지 자동으로 재생된다. S 키로 현재 장면을 PNG로 저장할 수 있다.",
-      "poster": "dynamic-riso-cover.png",
-      "href": "interactive-2.html",
-      "coverClass": "cover-poster",
+      "key": "pink-plus-plus",
+      "title": "PINK ++",
+      "category": "Photography / Book design / 2026",
+      "desc": "『PINK ++』, 2026, 스노우지에 디지털 인쇄, 포맥스 표지, 나사제본, 26쪽\n\n172mm*102mm\n\n윤정미 작가의 「The Pink and Blue Project」 속 아이들의 방은 분홍으로 빽빽하다. 그 밀도는 분홍이 개인의 취향이기 이전에 사회와 시장이 건네준 색일 수 있음을 보여준다. 그 사진 속 분홍은 주어진 색이었다.\n\n내 사진 안에는 원래 핑크였던 것, 핑크가 아니었던 것, 그 사이에서 애매했던 것이 함께 있다. 나는 그 차이를 뭉개듯 모든 이미지를 하나의 핑크로 덮었다. 핑크는 사물이 가진 성질이 아니라 이름 붙이는 행위에서 생겨나며, 그렇다면 색뿐 아니라 감정과 생각, 사상까지도 핑크가 될 수 있다.\n\n사진은 인화물과 책, 두 가지 형식으로 놓인다. 책 『PINK ++』는 낱장을 나사로 묶은 구조로, 언제든 페이지를 풀고 더할 수 있다. 핑크를 찾는 일이 끝나지 않는 한 이 책도 완결되지 않는다.",
+      "poster": "media/pink-plus-hand.jpg",
+      "coverClass": "cover-photo",
       "files": [
         {
-          "src": "dynamic-riso",
-          "type": "interactive"
-        }
-      ]
-    },
-    {
-      "key": "memo-clock",
-      "title": "mem o'clock",
-      "category": "Interactive Design (2) / 2026",
-      "desc": "시계와 메모장을 결합한 인터랙티브 웹 작업. 작성한 날짜와 시·분·초를 함께 기록하며, 시간이 흐르며 메모가 쌓이는 개념을 등고선의 중첩으로 표현했다.\n\n시계 위에서 위·아래로 쓸어 날짜를 넘기고, 두 손가락을 오므리면 무작위 메모 세 개를 조합한다. AI가 연결한 문장의 밑줄 친 조각을 누르면 원래 메모로 돌아간다.",
-      "poster": "memo-clock/cover.png",
-      "href": "memo-clock/",
-      "coverClass": "cover-poster",
-      "files": [
-        {
-          "src": "memo-clock/cover.png",
-          "type": "img"
+          "src": "media/pink-plus-book.mp4",
+          "type": "vid",
+          "autoplay": true
         }
       ]
     }

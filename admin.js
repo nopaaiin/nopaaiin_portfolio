@@ -701,7 +701,7 @@
       const kept = [];
       for (const file of project.files) {
         const source = await mapSource(file.src);
-        if (source) kept.push({ src: source, type: file.type });
+        if (source) kept.push({ ...file, src: source });
       }
       project.files = kept;
     }

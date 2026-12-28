@@ -7,7 +7,7 @@ GitHub 저장소: https://github.com/nopaaiin/nopaaiin_portfolio
 - 첫 화면을 위아래 같은 높이로 나눈 구성: 위쪽은 화면 너비를 채운 격자 이미지, 아래쪽은 흰 배경
 - 아래쪽 흰 영역 왼편의 큰 `nopaaiin` 이름과 움직이는 핑크색
 - 격자 이미지 아래 경계가 가로 방향의 파도와 흰색 그라데이션으로 부드럽게 연결됨
-- 첫 화면 아래의 정적인 작품 그리드 6개와 이미지·영상 상세창
+- 첫 화면 아래의 정적인 작품 그리드 7개와 이미지·영상 상세창
 - 위쪽 흰색, 아래쪽 핑크 배경
 - Instagram: https://www.instagram.com/nopaaiin/
 - Email: a01064941102@gmail.com
@@ -30,7 +30,7 @@ GitHub 저장소: https://github.com/nopaaiin/nopaaiin_portfolio
 | 기존 이미지·영상 파일 | 작품 원본과 대표 이미지 |
 
 
-메인 포트폴리오의 07 Dynamic Riso를 선택하면 인터랙티브 디자인 2 과제 아카이브로 이동합니다.
+인터랙티브 디자인 2 과제 아카이브는 메인 포트폴리오에 링크하지 않고 `interactive-2.html` 주소로 직접 엽니다.
 
 ## 관리자 모드로 빠르게 수정하기
 

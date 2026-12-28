@@ -166,6 +166,8 @@ main {
 .detail-media { min-width: 0; display: flex; flex-direction: column; gap: 12px; align-items: center; }
 .detail-media img { max-height: 1100px; width: 100%; height: auto; object-fit: contain; }
 .detail-media video { width: 100%; max-height: 70svh; background: #050204; }
+#detail-description { white-space: pre-line; }
+.detail-media video.is-autoplay { width: auto; max-width: 100%; background: transparent; }
 .dynamic-riso-mount { width: 100%; }
 .dynamic-riso-shell { --riso-display-width: min(100%, 800px, calc((100svh - 180px) * .7272727)); width: 100%; display: grid; gap: 10px; }
 .dynamic-riso-stage { width: var(--riso-display-width); margin: 0 auto; background: #fff; aspect-ratio: 8 / 11; overflow: hidden; }

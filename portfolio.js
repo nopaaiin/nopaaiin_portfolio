@@ -47,6 +47,7 @@ function normalizeProject(raw, position, usedKeys) {
       .map(file => ({
         src: asText(file.src),
         type: file.type === 'vid' ? 'vid' : (file.type === 'interactive' ? 'interactive' : 'img'),
+        ...(file.type === 'vid' && file.autoplay === true ? { autoplay: true } : {}),
       })),
   };
 }
@@ -468,6 +469,15 @@ function fillDialog(project) {
     video.controls = true;
     video.playsInline = true;
     video.preload = 'metadata';
+    // content.js 에서 "autoplay": true 인 영상은 상세창을 열면 소리 없이 반복 재생합니다.
+    if (file.autoplay && !reducedMotion.matches) {
+      video.className = 'is-autoplay';
+      video.removeAttribute('poster');
+      video.muted = true;
+      video.loop = true;
+      video.autoplay = true;
+      video.preload = 'auto';
+    }
     video.setAttribute('aria-label', `${project.title} 영상`);
     const fallback = document.createElement('a');
     fallback.href = source;
@@ -486,6 +496,7 @@ function openProject(project, trigger) {
   fillDialog(project);
   document.body.classList.add('dialog-open');
   dialog.showModal();
+  detailMedia.querySelectorAll('video.is-autoplay').forEach(video => video.play().catch(() => {}));
   dialog.scrollTop = 0;
   if (projectKeyFromHash() !== project.key) {
     history.replaceState(null, '', `${window.location.pathname}${window.location.search}#${encodeURIComponent(project.key)}`);
