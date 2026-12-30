@@ -425,9 +425,6 @@ function render() {
 }
 
 function fillDialog(project) {
-  const position = content.projects.indexOf(project);
-  const total = content.projects.length;
-  document.getElementById('detail-number').textContent = `${projectNumber(position)} / ${pad(total)}`;
   document.getElementById('detail-category').textContent = project.category;
   document.getElementById('detail-title').textContent = project.title;
   document.getElementById('detail-description').textContent = project.desc;
